@@ -8,14 +8,13 @@ import {
   ExternalLink,
   FileImage,
   FileText,
-  GraduationCap,
   MessageCircle,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import type { SiteConfig, UnitCode } from '../types/tpq';
+import type { SiteConfig } from '../types/tpq';
 import { DEFAULT_SITE_CONFIG } from '../data/defaultSiteConfig';
 import { formatWhatsAppUrl } from '../lib/validation';
 import { IslamicPageBanner, SoftReveal } from './IslamicOrnaments';
@@ -41,12 +40,6 @@ const COMPACT_FLOW = [
     desc: 'Orang tua/wali sowan ke Kepala Lembaga dan konfirmasi pengurus agar santri siap mengaji.',
   },
 ];
-
-const UNIT_BADGE_STYLES: Record<UnitCode, string> = {
-  TKQ: 'bg-gold-soft text-gold-deep border-gold/30',
-  TPQ: 'bg-subtle text-forest border-forest/20',
-  TQA: 'bg-forest-deep text-gold-light border-forest-deep',
-};
 
 export function RegistrationPage({ config }: RegistrationPageProps) {
   const [copiedUnitId, setCopiedUnitId] = useState<string | null>(null);
@@ -86,14 +79,14 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
         }
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-12 sm:space-y-14">
         {/* Dual Role Explainer Card: Daftar Baru vs Pendataan Santri Lama */}
-        <SoftReveal className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="card-soft rounded-3xl p-6 sm:p-7 flex items-start gap-4 border border-forest/15">
+        <SoftReveal className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+          <div className="h-full card-soft rounded-3xl p-6 sm:p-7 flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
               <UserPlus className="w-6 h-6" />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-forest">
                 Untuk Santri Baru
               </p>
@@ -108,11 +101,11 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
             </div>
           </div>
 
-          <div className="card-soft rounded-3xl p-6 sm:p-7 flex items-start gap-4 border border-gold/30">
+          <div className="h-full card-soft rounded-3xl p-6 sm:p-7 flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center shrink-0">
               <UserCheck className="w-6 h-6" />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-gold-deep">
                 Untuk Santri Aktif
               </p>
@@ -129,18 +122,18 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
 
         {/* Compact 3-Step Visual Strip */}
         {config.pendaftaran_dibuka && (
-          <SoftReveal className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <SoftReveal className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
             {COMPACT_FLOW.map((step) => {
               const Icon = step.icon;
               return (
                 <div
                   key={step.title}
-                  className="card-soft rounded-3xl p-5 flex items-start gap-4"
+                  className="h-full card-soft rounded-3xl p-5 sm:p-6 flex items-start gap-4"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold text-forest-deep">
                       {step.title}
                     </p>
@@ -212,25 +205,20 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
                 {units.map((unit, idx) => {
                   const unitUrl = (unit.gform_url || '').trim();
                   const copied = copiedUnitId === unit.id;
 
                   return (
-                    <SoftReveal key={unit.id} delay={idx * 0.06}>
+                    <SoftReveal key={unit.id} delay={idx * 0.06} className="h-full">
                       <article className="h-full card-soft card-soft-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${
-                                UNIT_BADGE_STYLES[unit.id]
-                              }`}
-                            >
-                              <GraduationCap className="w-3.5 h-3.5" />
-                              {unit.id}
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-hair/60">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-forest">
+                              {unit.id} · {unit.rentang_usia}
                             </span>
-                            <span className="text-xs font-mono text-ink-muted tabular-nums">
+                            <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                               NSPQ {unit.nspq}
                             </span>
                           </div>
@@ -240,7 +228,7 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
                               {unit.nama}
                             </h3>
                             <p className="text-xs font-semibold text-gold-deep">
-                              {unit.kepanjangan} · {unit.rentang_usia}
+                              {unit.kepanjangan}
                             </p>
                           </div>
 
@@ -314,52 +302,54 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
 
         {/* Lampiran Input Gambar & Data Formulir */}
         <SoftReveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 card-soft rounded-3xl p-6 sm:p-7 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-deep">
-                <FileImage className="w-4 h-4" />
-                <span>Persyaratan Berkas</span>
-              </div>
-              <h3 className="font-display text-xl font-semibold text-forest-deep">
-                Berkas yang Disiapkan
-              </h3>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Siapkan berkas berikut saat mengisi formulir. Santri lama yang
-                berkas fisiknya sudah lengkap cukup mengisi &ldquo;-&rdquo; bila
-                tidak ada pembaruan.
-              </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-5 h-full card-soft rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-deep">
+                  <FileImage className="w-4 h-4" />
+                  <span>Persyaratan Berkas</span>
+                </div>
+                <h3 className="font-display text-xl font-semibold text-forest-deep">
+                  Berkas yang Disiapkan
+                </h3>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  Siapkan berkas berikut saat mengisi formulir. Santri lama yang
+                  berkas fisiknya sudah lengkap cukup mengisi &ldquo;-&rdquo; bila
+                  tidak ada pembaruan.
+                </p>
 
-              <div className="space-y-2.5 text-sm">
-                <div className="p-3.5 rounded-2xl bg-canvas border border-border-hair/70">
-                  <p className="font-semibold text-forest-deep text-xs">
-                    1. Pas Foto Santri 3×4
-                  </p>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Unggah pas foto santri atau serahkan 2 lembar cetak saat
-                    mulai mengaji.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-canvas border border-border-hair/70">
-                  <p className="font-semibold text-forest-deep text-xs">
-                    2. Akta Kelahiran
-                  </p>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Untuk memastikan kesesuaian nama lengkap dan tanggal lahir
-                    santri.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-canvas border border-border-hair/70">
-                  <p className="font-semibold text-forest-deep text-xs">
-                    3. Kartu Keluarga (KK)
-                  </p>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Untuk verifikasi data orang tua atau wali santri.
-                  </p>
+                <div className="space-y-2.5 text-sm">
+                  <div className="p-3.5 rounded-2xl bg-canvas">
+                    <p className="font-semibold text-forest-deep text-xs">
+                      1. Pas Foto Santri 3×4
+                    </p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Unggah pas foto santri atau serahkan 2 lembar cetak saat
+                      mulai mengaji.
+                    </p>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-canvas">
+                    <p className="font-semibold text-forest-deep text-xs">
+                      2. Akta Kelahiran
+                    </p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Untuk memastikan kesesuaian nama lengkap dan tanggal lahir
+                      santri.
+                    </p>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-canvas">
+                    <p className="font-semibold text-forest-deep text-xs">
+                      3. Kartu Keluarga (KK)
+                    </p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Untuk verifikasi data orang tua atau wali santri.
+                    </p>
+                  </div>
                 </div>
               </div>
 
               {activePrograms.length > 0 && (
-                <div className="pt-2 border-t border-border-hair/70">
+                <div className="pt-3 border-t border-border-hair/70">
                   <p className="text-xs font-semibold text-forest mb-1">
                     Materi Pembelajaran Utama:
                   </p>
@@ -371,7 +361,7 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
             </div>
 
             {/* Syarat-Syarat Pendaftaran & Fasilitas (Matching Calendar Image) */}
-            <div className="lg:col-span-7 bg-subtle/85 border border-forest/15 rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-7 h-full bg-subtle/85 border border-forest/15 rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-forest">
                   <ShieldCheck className="w-4 h-4 text-gold" />
@@ -431,17 +421,17 @@ export function RegistrationPage({ config }: RegistrationPageProps) {
               </div>
 
               <div className="pt-4 border-t border-forest/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-forest-deep">
                     Info Lanjut &amp; Konfirmasi Pengurus:
                   </p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs text-ink-muted leading-relaxed">
                     {primaryWaName} ({primaryWaNum}) · {secondaryWaName} (
                     {secondaryWaNum})
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full">
                   <a
                     href={formatWhatsAppUrl(
                       primaryWaNum,

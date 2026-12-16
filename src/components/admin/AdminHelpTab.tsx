@@ -32,12 +32,12 @@ export function AdminHelpTab({
   onGoToSection,
 }: AdminHelpTabProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Header */}
-      <section className="bg-forest-deep bg-islamic-lattice-dark text-canvas rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-[0_18px_40px_-20px_rgba(15,61,46,0.45)]">
-        <div className="space-y-2 max-w-2xl">
+      <section className="bg-forest-deep bg-islamic-lattice-dark text-canvas rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-[0_18px_40px_-20px_rgba(15,61,46,0.45)] overflow-x-clip">
+        <div className="space-y-2 max-w-2xl min-w-0">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-light">
-            <HelpCircle className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4 shrink-0" />
             <span>Pusat Bantuan &amp; Panduan Pengurus</span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
@@ -53,9 +53,9 @@ export function AdminHelpTab({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-white/10 border border-white/25 text-white text-xs sm:text-sm font-semibold rounded-full hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-white/10 border border-white/25 text-white text-xs sm:text-sm font-semibold rounded-full hover:bg-white/20 transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-gold-light" />
+          <ArrowLeft className="w-4 h-4 text-gold-light shrink-0" />
           Kembali ke Area Kerja
         </button>
       </section>
@@ -73,15 +73,15 @@ export function AdminHelpTab({
               href={`#${t.id}`}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-border-hair/80 text-xs font-semibold text-forest-deep rounded-full hover:bg-subtle transition-colors"
             >
-              <Icon className="w-3.5 h-3.5 text-gold-deep" />
-              {t.label}
+              <Icon className="w-3.5 h-3.5 text-gold-deep shrink-0" />
+              <span>{t.label}</span>
             </a>
           );
         })}
       </nav>
 
       {/* Guide Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         {/* 1. 3 Google Form & Upload File */}
         <article
           id="form-upload"

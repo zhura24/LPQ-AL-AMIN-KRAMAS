@@ -24,13 +24,13 @@ export function AuditLogsTab({ logs, loading }: AuditLogsTabProps) {
   }, [logs, searchQuery]);
 
   return (
-    <div className="space-y-5">
-      <div className="card-soft rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
+    <div className="space-y-5 min-w-0">
+      <div className="card-soft rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
             <History className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h4 className="font-display text-lg font-semibold text-forest-deep">
               Riwayat Aktivitas Pengurus
             </h4>
@@ -41,7 +41,7 @@ export function AuditLogsTab({ logs, loading }: AuditLogsTabProps) {
           </div>
         </div>
 
-        <div className="relative sm:w-64">
+        <div className="relative w-full sm:w-72 shrink-0">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"

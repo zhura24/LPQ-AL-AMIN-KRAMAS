@@ -40,10 +40,10 @@ export function ContactLocationPage({ config }: ContactLocationPageProps) {
         subtitle={`${config.kelurahan_kecamatan} · ${config.nama_yayasan}`}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Contact Details */}
-          <SoftReveal className="lg:col-span-5 space-y-5">
+          <SoftReveal className="lg:col-span-5 flex flex-col gap-5">
             <div className="card-soft rounded-3xl p-6 sm:p-7 space-y-3.5">
               <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-gold-deep">
                 <MapPin className="w-4 h-4" />
@@ -89,12 +89,12 @@ export function ContactLocationPage({ config }: ContactLocationPageProps) {
               </div>
 
               <div className="space-y-3">
-                <div className="bg-white/[0.08] border border-white/15 rounded-2xl p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-gold-light">
+                <div className="bg-white/[0.08] border border-white/15 rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gold-light truncate">
                       {config.nama_kontak_utama || 'Bpk Misbachul Munir'}
                     </p>
-                    <p className="text-lg font-mono font-semibold text-white tabular-nums">
+                    <p className="text-lg font-mono font-semibold text-white tabular-nums break-all">
                       {config.no_whatsapp}
                     </p>
                   </div>
@@ -113,12 +113,12 @@ export function ContactLocationPage({ config }: ContactLocationPageProps) {
                 </div>
 
                 {config.no_whatsapp_kedua && (
-                  <div className="bg-white/[0.08] border border-white/15 rounded-2xl p-4 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-gold-light">
+                  <div className="bg-white/[0.08] border border-white/15 rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs text-gold-light truncate">
                         {config.nama_kontak_kedua || 'Bpk Aunur Rofiq'}
                       </p>
-                      <p className="text-lg font-mono font-semibold text-white tabular-nums">
+                      <p className="text-lg font-mono font-semibold text-white tabular-nums break-all">
                         {config.no_whatsapp_kedua}
                       </p>
                     </div>
@@ -160,8 +160,8 @@ export function ContactLocationPage({ config }: ContactLocationPageProps) {
           {/* Embedded Google Maps */}
           <SoftReveal delay={0.08} className="lg:col-span-7 flex flex-col">
             <div className="flex-1 min-h-[380px] lg:min-h-full card-soft rounded-3xl overflow-hidden flex flex-col">
-              <div className="px-6 py-4 border-b border-border-hair/70 flex items-center justify-between gap-4 bg-canvas">
-                <span className="text-xs font-semibold text-forest-deep">
+              <div className="px-6 py-4 border-b border-border-hair/70 flex flex-wrap items-center justify-between gap-3 bg-canvas">
+                <span className="min-w-0 truncate text-xs font-semibold text-forest-deep">
                   Peta Lokasi {config.nama_tpq} — {config.kelurahan_kecamatan}
                 </span>
                 <a

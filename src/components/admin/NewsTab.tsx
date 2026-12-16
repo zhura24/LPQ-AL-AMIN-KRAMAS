@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { NewsCategory, NewsItem } from '../../types/tpq';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
+import { useModalA11y } from '../../lib/useModalA11y';
 
 interface NewsTabProps {
   newsItems: NewsItem[];
@@ -47,6 +48,11 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
   const [isi, setIsi] = useState('');
   const [penulis, setPenulis] = useState(adminUser.name);
   const [dipublikasikan, setDipublikasikan] = useState(true);
+
+  const newsModalRef = useModalA11y<HTMLFormElement>(
+    Boolean(modalMode) && !saving,
+    () => setModalMode(null)
+  );
 
   const openCreate = () => {
     setEditingItem(null);
@@ -206,11 +212,11 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="card-soft rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
+    <div className="space-y-6 min-w-0">
+      <div className="card-soft rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-x-clip">
+        <div className="space-y-1 min-w-0">
           <h3 className="font-display text-xl font-semibold text-forest-deep">
-            Tulis Kabar & Pengumuman LPQ
+            Tulis Kabar &amp; Pengumuman LPQ
           </h3>
           <p className="text-xs text-ink-muted leading-relaxed">
             Pengumuman yang ditayangkan di sini otomatis langsung tampil di
@@ -221,20 +227,20 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 shrink-0" />
           Tulis Pengumuman Baru
         </button>
       </div>
 
       {/* Friendly Card List (Easy to tap on mobile & desktop) */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="card-soft rounded-3xl p-6 h-36 animate-pulse bg-white"
+              className="card-soft rounded-3xl p-6 h-40 animate-pulse bg-white"
             />
           ))}
         </div>
@@ -250,11 +256,11 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
           {newsItems.map((item) => (
             <article
               key={item.id}
-              className="card-soft rounded-3xl p-6 flex flex-col justify-between space-y-5"
+              className="card-soft rounded-3xl p-6 flex flex-col justify-between space-y-5 min-w-0"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
@@ -348,11 +354,13 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
           aria-modal="true"
         >
           <form
+            ref={newsModalRef}
+            tabIndex={-1}
             onSubmit={handleSubmit}
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl"
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl focus:outline-none"
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hair/70">
-              <h3 className="font-display text-2xl font-semibold text-forest-deep">
+              <h3 className="font-display text-2xl font-semibold text-forest-deep min-w-0">
                 {modalMode === 'create'
                   ? 'Tulis Pengumuman Baru'
                   : 'Ubah Kabar / Pengumuman'}
@@ -361,7 +369,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                 type="button"
                 aria-label="Tutup"
                 onClick={() => setModalMode(null)}
-                className="p-2 rounded-2xl bg-canvas text-ink-muted cursor-pointer"
+                className="p-2 rounded-2xl bg-canvas text-ink-muted hover:text-ink cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -373,7 +381,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:items-end">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-ink mb-1">
                   Judul Pengumuman *
@@ -454,7 +462,10 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                 />
               </div>
 
-              <div className="flex items-center gap-2 pt-5">
+              <label
+                htmlFor="news_publish"
+                className="flex items-center gap-2.5 min-h-[42px] cursor-pointer"
+              >
                 <input
                   id="news_publish"
                   type="checkbox"
@@ -462,16 +473,13 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                   onChange={(e) => setDipublikasikan(e.target.checked)}
                   className="w-4 h-4 accent-forest"
                 />
-                <label
-                  htmlFor="news_publish"
-                  className="text-xs font-medium text-ink"
-                >
+                <span className="text-xs font-medium text-ink">
                   Langsung tampilkan di website
-                </label>
-              </div>
+                </span>
+              </label>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-border-hair/70">
+            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border-hair/70">
               <button
                 type="button"
                 onClick={() => setModalMode(null)}

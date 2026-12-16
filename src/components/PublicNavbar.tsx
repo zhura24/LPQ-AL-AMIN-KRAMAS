@@ -78,7 +78,7 @@ export function PublicNavbar({
           href={pathFor('beranda')}
           onClick={(event) => handleLinkClick(event, 'beranda')}
           aria-current={currentPage === 'beranda' ? 'page' : undefined}
-          className="inline-flex items-center gap-2.5 min-h-11 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+          className="inline-flex items-center gap-2.5 min-h-11 min-w-0 max-w-[calc(100%-3.75rem)] sm:max-w-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
         >
           <img
             src="/logo-lpq-al-amin.webp"
@@ -90,11 +90,11 @@ export function PublicNavbar({
             decoding="async"
             className="h-10 w-10 md:h-14 md:w-14 object-contain shrink-0"
           />
-          <span className="flex flex-col justify-center leading-[1.15]">
-            <span className="font-display text-[18px] md:text-[22px] font-semibold text-forest-deep">
+          <span className="min-w-0 flex flex-col justify-center leading-[1.15]">
+            <span className="font-display text-[17px] sm:text-[18px] md:text-[22px] font-semibold text-forest-deep truncate">
               {brandName}
             </span>
-            <span className="text-[11px] md:text-xs text-ink-muted leading-[1.25]">
+            <span className="text-[11px] md:text-xs text-ink-muted leading-[1.25] truncate">
               Yayasan Bustanul Ulum Al Mubarak
             </span>
           </span>

@@ -71,7 +71,7 @@ export function PublicFooter({ config, currentPage, onNavigate }: PublicFooterPr
   const isPendaftaran = currentPage === 'pendaftaran';
 
   return (
-    <footer className="relative bg-forest-deep bg-islamic-lattice-dark text-canvas">
+    <footer className="relative bg-forest-deep bg-islamic-lattice-dark text-canvas overflow-x-clip">
       <SoftWaveDivider fillColor="#0F3D2E" bgClassName="bg-canvas" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-8 space-y-9">

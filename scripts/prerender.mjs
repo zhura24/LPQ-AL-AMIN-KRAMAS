@@ -14,12 +14,13 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
 
 const routes = await import(
-  path.join(root, 'src/lib/routes.ts').replace(/\\/g, '/')
+  pathToFileURL(path.join(root, 'src/lib/routes.ts')).href
 ).catch((error) => {
   console.error('[prerender] cannot load src/lib/routes.ts:', error.message);
   process.exit(1);

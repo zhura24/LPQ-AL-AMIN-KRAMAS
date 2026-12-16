@@ -65,16 +65,16 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
         subtitle="Informasi kegiatan TKQ, TPQ, TQA, jadwal mengaji Metode Yanbu'a, serta pengumuman resmi dari pengurus & paguyuban."
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-8 sm:space-y-10">
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-subtle rounded-2xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-subtle rounded-2xl max-w-full">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`inline-flex items-center justify-center px-4 py-2 min-h-11 sm:min-h-0 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center justify-center px-4 py-2 min-h-11 sm:min-h-0 text-xs font-medium rounded-xl transition-all whitespace-nowrap cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-forest text-white font-semibold shadow-sm'
                     : 'text-ink-muted hover:text-ink'
@@ -140,9 +140,9 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
-                  <div className="lg:col-span-6 p-7 sm:p-9 flex flex-col justify-between space-y-5">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-ink-muted">
+                  <div className="lg:col-span-6 p-7 sm:p-9 flex flex-col justify-between space-y-5 min-w-0">
+                    <div className="space-y-3 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                         <span className="font-semibold text-forest">
                           {leadArticle.kategori}
                         </span>
@@ -160,10 +160,10 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
                     </div>
 
                     <div className="pt-4 border-t border-border-hair/70 flex items-center justify-between gap-3">
-                      <span className="text-xs text-ink-muted">
+                      <span className="text-xs text-ink-muted truncate">
                         {leadArticle.penulis}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest shrink-0">
                         Baca Artikel
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -175,9 +175,9 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
 
             {/* Companion Articles Grid */}
             {restArticles.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
                 {restArticles.map((article, idx) => (
-                  <SoftReveal key={article.id} delay={idx * 0.05}>
+                  <SoftReveal key={article.id} delay={idx * 0.05} className="h-full">
                     <article
                       onClick={() => setActiveArticle(article)}
                       className="h-full card-soft card-soft-hover rounded-3xl overflow-hidden flex flex-col justify-between cursor-pointer group"
@@ -194,9 +194,9 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       </div>
-                      <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2 text-xs text-ink-muted">
+                      <div className="p-6 flex-1 flex flex-col justify-between space-y-4 min-w-0">
+                        <div className="space-y-2 min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                             <span className="font-semibold text-forest">
                               {article.kategori}
                             </span>
@@ -212,7 +212,7 @@ export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) 
                             {article.ringkasan}
                           </p>
                         </div>
-                        <div className="pt-3 border-t border-border-hair/70 flex items-center justify-between text-xs">
+                        <div className="pt-3 border-t border-border-hair/70 flex items-center justify-between gap-3 text-xs">
                           <span className="text-ink-muted truncate">
                             {article.penulis}
                           </span>

@@ -102,24 +102,30 @@ export function PublicHomePage({
               </div>
 
               {/* Metrics Strip */}
-              <div className="pt-6 border-t border-border-hair/70 grid grid-cols-3 gap-4 max-w-lg">
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep tabular-nums">
+              <div className="pt-6 border-t border-border-hair/70 grid grid-cols-3 gap-3 sm:gap-5 max-w-lg">
+                <div className="min-w-0">
+                  <p className="font-display text-xl sm:text-3xl font-semibold text-forest-deep tabular-nums">
                     {units.length || 3} Unit
                   </p>
-                  <p className="text-xs text-ink-muted mt-0.5">TKQ · TPQ · TQA</p>
+                  <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">
+                    TKQ · TPQ · TQA
+                  </p>
                 </div>
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep tabular-nums">
+                <div className="min-w-0">
+                  <p className="font-display text-xl sm:text-3xl font-semibold text-forest-deep tabular-nums">
                     Yanbu&apos;a
                   </p>
-                  <p className="text-xs text-ink-muted mt-0.5">Asatidz Bersertifikat</p>
+                  <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">
+                    Asatidz Bersertifikat
+                  </p>
                 </div>
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-semibold text-gold-deep">
+                <div className="min-w-0">
+                  <p className="font-display text-xl sm:text-3xl font-semibold text-gold-deep">
                     {config.pendaftaran_dibuka ? 'Dibuka' : 'Tutup'}
                   </p>
-                  <p className="text-xs text-ink-muted mt-0.5">Baru &amp; Santri Lama</p>
+                  <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">
+                    Baru &amp; Santri Lama
+                  </p>
                 </div>
               </div>
             </SoftReveal>
@@ -261,16 +267,16 @@ export function PublicHomePage({
               <button
                 type="button"
                 onClick={() => go('pendaftaran')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gold text-forest-deep text-xs font-semibold rounded-full hover:bg-gold-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gold text-forest-deep text-xs font-semibold rounded-full hover:bg-gold-hover transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
               >
                 Pilih Formulir Unit
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </SoftReveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
               {units.map((unit, idx) => (
-                <SoftReveal key={unit.id} delay={idx * 0.06}>
+                <SoftReveal key={unit.id} delay={idx * 0.06} className="h-full">
                   <article className="relative h-full bg-white/[0.08] border border-white/15 rounded-3xl p-6 sm:p-7 hover:bg-white/[0.13] hover:-translate-y-1 focus-within:-translate-y-1 transition-[transform,background-color,border-color] duration-200 flex flex-col justify-between space-y-4">
                     <button
                       type="button"
@@ -339,7 +345,7 @@ export function PublicHomePage({
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
               {(config.keunggulan || config.nilai_lembaga)
                 .slice(0, 4)
                 .map((item, idx) => {
@@ -347,7 +353,7 @@ export function PublicHomePage({
                   return (
                     <div
                       key={idx}
-                      className="card-soft card-soft-hover rounded-2xl p-4 sm:p-5 flex items-start gap-3.5"
+                      className="h-full card-soft card-soft-hover rounded-2xl p-4 sm:p-5 flex items-start gap-3.5"
                     >
                       <div className="w-10 h-10 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
@@ -493,10 +499,10 @@ export function PublicHomePage({
       {/* 6. Registration & Santri Lama Data Collection Invitation */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
         <SoftReveal>
-          <div className="bg-subtle bg-islamic-lattice-light border border-gold/35 rounded-3xl p-7 sm:p-11 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0_14px_34px_-18px_rgba(15,61,46,0.12)]">
-            <div className="space-y-2.5 max-w-xl">
+          <div className="bg-subtle bg-islamic-lattice-light border border-gold/35 rounded-3xl p-7 sm:p-11 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0_14px_34px_-18px_rgba(15,61,46,0.12)] overflow-x-clip">
+            <div className="space-y-2.5 max-w-xl min-w-0">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-forest">
-                <ShieldCheck className="w-4 h-4 text-gold" />
+                <ShieldCheck className="w-4 h-4 text-gold shrink-0" />
                 <span>
                   {config.pendaftaran_dibuka
                     ? 'Pendaftaran Baru & Pendataan Santri'
@@ -514,7 +520,7 @@ export function PublicHomePage({
                   : 'Hubungi pengurus melalui WhatsApp untuk menanyakan jadwal pendaftaran berikutnya.'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => go('pendaftaran')}

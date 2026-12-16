@@ -60,70 +60,80 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
         subtitle={config.tujuan_lembaga}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-12 sm:space-y-14">
         {/* 1. Identity & Legalities Grid */}
-        <SoftReveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="card-soft card-soft-hover rounded-3xl p-6 space-y-2.5">
-            <img
-              src="/logo-yayasan.webp"
-              alt=""
-              aria-hidden="true"
-              width={64}
-              height={64}
-              loading="lazy"
-              decoding="async"
-              className="h-14 w-14 md:h-16 md:w-16 object-contain"
-            />
-            <p className="text-xs text-ink-muted">Naungan Yayasan</p>
-            <p className="text-sm font-semibold text-ink leading-snug">
-              {config.nama_yayasan}
-            </p>
-          </div>
-
-          <div className="card-soft card-soft-hover rounded-3xl p-6 space-y-2.5">
-            <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center">
-              <FileBadge2 className="w-5 h-5" />
+        <section className="space-y-5">
+          <SoftReveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+            <div className="h-full card-soft card-soft-hover rounded-3xl p-6 space-y-2.5 flex flex-col justify-between">
+              <img
+                src="/logo-yayasan.webp"
+                alt=""
+                aria-hidden="true"
+                width={64}
+                height={64}
+                loading="lazy"
+                decoding="async"
+                className="h-14 w-14 md:h-16 md:w-16 object-contain"
+              />
+              <div className="space-y-1">
+                <p className="text-xs text-ink-muted">Naungan Yayasan</p>
+                <p className="text-sm font-semibold text-ink leading-snug">
+                  {config.nama_yayasan}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-ink-muted">Legalitas Resmi</p>
-            <p className="text-xs font-semibold text-ink leading-relaxed">
-              {config.akte_notaris || 'Akta Notaris Abdul Zaen S.H., M.Kn No. 04/2021'}
-              {config.sk_kemenkumham
-                ? ` · SK Menkumham ${config.sk_kemenkumham}`
-                : ''}
-            </p>
-          </div>
 
-          <div className="card-soft card-soft-hover rounded-3xl p-6 space-y-2.5">
-            <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center">
-              <Calendar className="w-5 h-5" />
+            <div className="h-full card-soft card-soft-hover rounded-3xl p-6 space-y-2.5 flex flex-col justify-between">
+              <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center">
+                <FileBadge2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs text-ink-muted">Legalitas Resmi</p>
+                <p className="text-xs font-semibold text-ink leading-relaxed">
+                  {config.akte_notaris || 'Akta Notaris Abdul Zaen S.H., M.Kn No. 04/2021'}
+                  {config.sk_kemenkumham
+                    ? ` · SK Menkumham ${config.sk_kemenkumham}`
+                    : ''}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-ink-muted">Awal Berdiri</p>
-            <p className="text-sm font-semibold text-ink leading-snug">
-              {config.tahun_berdiri}
-            </p>
-          </div>
 
-          <div className="card-soft card-soft-hover rounded-3xl p-6 space-y-2.5">
-            <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center">
-              <MapPin className="w-5 h-5" />
+            <div className="h-full card-soft card-soft-hover rounded-3xl p-6 space-y-2.5 flex flex-col justify-between">
+              <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs text-ink-muted">Awal Berdiri</p>
+                <p className="text-sm font-semibold text-ink leading-snug">
+                  {config.tahun_berdiri}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-ink-muted">Wilayah &amp; Gedung</p>
-            <p className="text-sm font-semibold text-ink leading-snug">
-              {config.kelurahan_kecamatan}
-            </p>
-          </div>
-        </SoftReveal>
 
-        <div>
-          <button
-            type="button"
-            onClick={() => go('program')}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-forest hover:underline cursor-pointer"
-          >
-            Program &amp; Jadwal
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+            <div className="h-full card-soft card-soft-hover rounded-3xl p-6 space-y-2.5 flex flex-col justify-between">
+              <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center">
+                <MapPin className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs text-ink-muted">Wilayah &amp; Gedung</p>
+                <p className="text-sm font-semibold text-ink leading-snug">
+                  {config.kelurahan_kecamatan}
+                </p>
+              </div>
+            </div>
+          </SoftReveal>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => go('program')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-forest hover:underline cursor-pointer"
+            >
+              Program &amp; Jadwal
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
 
         <KhatamDivider />
 
@@ -217,35 +227,37 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
             </div>
           </SoftReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <SoftReveal className="lg:col-span-8 flex">
-              <blockquote className="card-soft rounded-3xl p-6 sm:p-7 space-y-4 w-full">
-                <h3 className="flex items-center gap-2 text-base font-semibold text-forest-deep">
-                  <BookOpen className="w-4 h-4 text-gold-deep shrink-0" />
-                  6 Syarat Utama Tercapainya Suatu Ilmu
-                </h3>
-                <ol className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {ENAM_SYARAT_ILMU.map((syarat, idx) => (
-                    <li
-                      key={syarat.arab}
-                      className="bg-canvas rounded-2xl p-4 space-y-1 border border-border-hair/70"
-                    >
-                      <p className="text-xs font-semibold text-forest-deep">
-                        <span className="font-mono text-gold-deep mr-1.5">
-                          {idx + 1}.
-                        </span>
-                        {syarat.judul}{' '}
-                        <span className="italic font-normal text-ink-muted">
-                          ({syarat.arab})
-                        </span>
-                      </p>
-                      <p className="text-xs text-ink-muted leading-relaxed">
-                        {syarat.arti}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-                <cite className="block text-xs font-semibold text-forest not-italic">
+              <blockquote className="card-soft rounded-3xl p-6 sm:p-7 space-y-4 w-full flex flex-col justify-between">
+                <div className="space-y-4">
+                  <h3 className="flex items-center gap-2 text-base font-semibold text-forest-deep">
+                    <BookOpen className="w-4 h-4 text-gold-deep shrink-0" />
+                    6 Syarat Utama Tercapainya Suatu Ilmu
+                  </h3>
+                  <ol className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {ENAM_SYARAT_ILMU.map((syarat, idx) => (
+                      <li
+                        key={syarat.arab}
+                        className="bg-canvas rounded-2xl p-4 space-y-1"
+                      >
+                        <p className="text-xs font-semibold text-forest-deep">
+                          <span className="font-mono text-gold-deep mr-1.5">
+                            {idx + 1}.
+                          </span>
+                          {syarat.judul}{' '}
+                          <span className="italic font-normal text-ink-muted">
+                            ({syarat.arab})
+                          </span>
+                        </p>
+                        <p className="text-xs text-ink-muted leading-relaxed">
+                          {syarat.arti}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <cite className="block text-xs font-semibold text-forest not-italic pt-2 border-t border-border-hair/60">
                   Kalam Imam Asy-Syafi&apos;i dalam Kitab Alala
                 </cite>
               </blockquote>
@@ -262,7 +274,7 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
                     {KUNCI_NGAJI_ARWANI.map((k, idx) => (
                       <div
                         key={idx}
-                        className="bg-white/90 rounded-2xl p-3.5 border border-gold/20 space-y-1"
+                        className="bg-white/90 rounded-2xl p-3.5 space-y-1"
                       >
                         <p className="text-sm font-semibold text-forest-deep">
                           &ldquo;{k.jawa}&rdquo;
@@ -307,58 +319,58 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <SoftReveal className="card-soft rounded-3xl p-6 sm:p-7 space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-border-hair/70">
-              <UserCheck className="w-5 h-5 text-forest" />
-              <div>
-                <h3 className="font-display text-xl font-semibold text-forest-deep">
-                  Dewan Pengurus LPQ Al Amin Kramas
-                </h3>
-              </div>
-            </div>
-            <dl className="divide-y divide-border-hair/60 text-sm">
-              {dewanPengurus.map((m, idx) => (
-                <div
-                  key={idx}
-                  className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4"
-                >
-                  <dt className="text-xs font-semibold text-gold-deep shrink-0">
-                    {m.jabatan}
-                  </dt>
-                  <dd className="text-sm text-ink sm:text-right">
-                    {m.nama}
-                  </dd>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+            <SoftReveal className="card-soft rounded-3xl p-6 sm:p-7 space-y-4 h-full">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-border-hair/70">
+                <UserCheck className="w-5 h-5 text-forest shrink-0" />
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-forest-deep">
+                    Dewan Pengurus LPQ Al Amin Kramas
+                  </h3>
                 </div>
-              ))}
-            </dl>
-          </SoftReveal>
+              </div>
+              <dl className="divide-y divide-border-hair/60 text-sm">
+                {dewanPengurus.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4"
+                  >
+                    <dt className="text-xs font-semibold text-gold-deep sm:w-44 sm:shrink-0">
+                      {m.jabatan}
+                    </dt>
+                    <dd className="text-sm text-ink sm:text-right min-w-0">
+                      {m.nama}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </SoftReveal>
 
-          <SoftReveal delay={0.08} className="card-soft rounded-3xl p-6 sm:p-7 space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-border-hair/70">
-              <Users className="w-5 h-5 text-forest" />
-              <div>
-                <h3 className="font-display text-xl font-semibold text-forest-deep">
-                  Pengurus Paguyuban Wali Santri
-                </h3>
-              </div>
-            </div>
-            <dl className="divide-y divide-border-hair/60 text-sm">
-              {paguyubanWali.map((m, idx) => (
-                <div
-                  key={idx}
-                  className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4"
-                >
-                  <dt className="text-xs font-semibold text-gold-deep shrink-0">
-                    {m.jabatan}
-                  </dt>
-                  <dd className="text-sm text-ink sm:text-right">
-                    {m.nama}
-                  </dd>
+            <SoftReveal delay={0.08} className="card-soft rounded-3xl p-6 sm:p-7 space-y-4 h-full">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-border-hair/70">
+                <Users className="w-5 h-5 text-forest shrink-0" />
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-forest-deep">
+                    Pengurus Paguyuban Wali Santri
+                  </h3>
                 </div>
-              ))}
-            </dl>
-          </SoftReveal>
+              </div>
+              <dl className="divide-y divide-border-hair/60 text-sm">
+                {paguyubanWali.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4"
+                  >
+                    <dt className="text-xs font-semibold text-gold-deep sm:w-44 sm:shrink-0">
+                      {m.jabatan}
+                    </dt>
+                    <dd className="text-sm text-ink sm:text-right min-w-0">
+                      {m.nama}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </SoftReveal>
           </div>
         </section>
 
@@ -379,9 +391,9 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
             {BROCHURE_GALLERY_ITEMS.map((item, idx) => (
-              <SoftReveal key={item.id} delay={idx * 0.05}>
+              <SoftReveal key={item.id} delay={idx * 0.05} className="h-full">
                 <article
                   onClick={() => setActivePhoto(item)}
                   className="h-full card-soft card-soft-hover rounded-3xl overflow-hidden flex flex-col cursor-pointer group"
@@ -412,7 +424,7 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
                       </span>
                     </button>
                   </div>
-                  <div className="p-5 space-y-1.5 flex-1 flex flex-col justify-between">
+                  <div className="p-5 sm:p-6 space-y-1.5 flex-1 flex flex-col justify-between">
                     <div className="space-y-1">
                       <p className="font-display text-lg font-semibold text-forest-deep leading-snug">
                         {item.title}

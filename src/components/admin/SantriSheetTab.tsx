@@ -58,6 +58,7 @@ import {
   normalizeUnits,
 } from '../../lib/siteConfigPayload';
 import { formatWhatsAppUrl } from '../../lib/validation';
+import { useModalA11y } from '../../lib/useModalA11y';
 
 interface SantriSheetTabProps {
   config: SiteConfig;
@@ -138,6 +139,25 @@ export function SantriSheetTab({
   const activeSheetLink = unitSheets[selectedUnitId];
   const hasActiveForm = Boolean(activeUnit?.gform_url.trim());
   const hasActiveSheet = Boolean(activeSheetLink?.spreadsheetId);
+
+  const detailModalRef = useModalA11y<HTMLDivElement>(Boolean(detailRow), () =>
+    setDetailRow(null)
+  );
+  const confirmFormModalRef = useModalA11y<HTMLDivElement>(
+    Boolean(confirmFormTarget) && !creatingForm,
+    () => {
+      setConfirmFormTarget(null);
+      setPendingFormToken(null);
+    }
+  );
+  const saveRolesModalRef = useModalA11y<HTMLDivElement>(
+    showConfirmSaveRoles && !savingRoles,
+    () => setShowConfirmSaveRoles(false)
+  );
+  const addRoleColModalRef = useModalA11y<HTMLDivElement>(
+    showConfirmAddRoleCol && !savingRoles,
+    () => setShowConfirmAddRoleCol(false)
+  );
 
   // Keep manual form input synced when switching units or after config updates
   useEffect(() => {
@@ -816,10 +836,10 @@ export function SantriSheetTab({
   const copiedActive = copiedUnitId === activeUnit.id;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Page Intro + Google Account Connection */}
-      <section className="card-soft rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1 max-w-2xl">
+      <section className="card-soft rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 overflow-x-clip">
+        <div className="space-y-1 max-w-2xl min-w-0">
           <h2 className="font-display text-2xl font-semibold text-forest-deep">
             Data Santri &amp; Formulir Unit
           </h2>
@@ -839,7 +859,7 @@ export function SantriSheetTab({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full">
           {!accessToken ? (
             <button
               type="button"
@@ -847,7 +867,7 @@ export function SantriSheetTab({
               onClick={ensureWorkspaceToken}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Link2 className="w-4 h-4 text-gold-light" />
+              <Link2 className="w-4 h-4 text-gold-light shrink-0" />
               {connectingWorkspace
                 ? 'Menghubungkan Google...'
                 : 'Hubungkan Akun Google'}
@@ -862,7 +882,7 @@ export function SantriSheetTab({
       </section>
 
       {/* Unit Switcher (TKQ / TPQ / TQA) */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {units.map((u) => {
           const isSelected = u.id === selectedUnitId;
           const hasForm = Boolean(u.gform_url.trim());
@@ -882,13 +902,13 @@ export function SantriSheetTab({
               key={u.id}
               type="button"
               onClick={() => setSelectedUnitId(u.id)}
-              className={`rounded-3xl p-5 text-left transition-all cursor-pointer border ${
+              className={`rounded-3xl p-5 sm:p-6 text-left transition-all cursor-pointer border min-w-0 flex flex-col justify-between ${
                 isSelected
                   ? 'bg-forest-deep text-white border-forest-deep shadow-md'
                   : 'bg-white text-ink border-border-hair/80 hover:border-forest/40'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs w-full">
                 <span
                   className={`font-semibold ${
                     isSelected ? 'text-gold-light' : 'text-gold-deep'
@@ -910,16 +930,18 @@ export function SantriSheetTab({
                   {allReady ? 'Siap' : 'Perlu atur'}
                 </span>
               </div>
-              <p className="font-display text-xl font-semibold mt-1.5">
-                {u.nama}
-              </p>
-              <p
-                className={`text-xs mt-1 truncate ${
-                  isSelected ? 'text-white/80' : 'text-ink-muted'
-                }`}
-              >
-                {statusSummary}
-              </p>
+              <div className="mt-2 min-w-0">
+                <p className="font-display text-xl font-semibold">
+                  {u.nama}
+                </p>
+                <p
+                  className={`text-xs mt-1 truncate ${
+                    isSelected ? 'text-white/80' : 'text-ink-muted'
+                  }`}
+                >
+                  {statusSummary}
+                </p>
+              </div>
             </button>
           );
         })}
@@ -940,23 +962,23 @@ export function SantriSheetTab({
       )}
 
       {/* Unified Form & Sheet Control Area for Active Unit */}
-      <section className="card-soft rounded-3xl p-5 sm:p-6 space-y-5">
+      <section className="card-soft rounded-3xl p-5 sm:p-6 space-y-5 overflow-x-clip">
         {/* Everyday Clean Header when BOTH Form & Sheet are Ready */}
         {hasActiveForm && activeSheetLink ? (
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                 <span className="font-semibold text-forest">
                   Formulir &amp; Google Sheet aktif
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="truncate max-w-xs sm:max-w-md">
+                <span className="truncate max-w-full sm:max-w-md">
                   {activeSheetLink.spreadsheetTitle} ({activeSheetLink.sheetTitle})
                 </span>
                 {activeSheetLink.lastSyncedAt && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
+                    <span className="tabular-nums whitespace-nowrap">
                       Update {activeSheetLink.lastSyncedAt}
                     </span>
                   </>
@@ -967,7 +989,7 @@ export function SantriSheetTab({
               </h3>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
               {accessToken ? (
                 <button
                   type="button"
@@ -978,7 +1000,7 @@ export function SantriSheetTab({
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 ${loadingSheet ? 'animate-spin' : ''}`}
+                    className={`w-3.5 h-3.5 shrink-0 ${loadingSheet ? 'animate-spin' : ''}`}
                   />
                   Muat Ulang Data
                 </button>
@@ -989,7 +1011,7 @@ export function SantriSheetTab({
                   onClick={ensureWorkspaceToken}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-gold-light" />
+                  <Link2 className="w-3.5 h-3.5 text-gold-light shrink-0" />
                   Tampilkan Data Santri
                 </button>
               )}
@@ -1000,7 +1022,7 @@ export function SantriSheetTab({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-canvas border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 Lihat Google Sheet
               </a>
 
@@ -1010,7 +1032,7 @@ export function SantriSheetTab({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-canvas border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 Buka Formulir
               </a>
 
@@ -1024,12 +1046,12 @@ export function SantriSheetTab({
                     : 'bg-white border-border-hair text-ink-muted hover:text-forest-deep hover:bg-canvas'
                 }`}
               >
-                <Settings2 className="w-3.5 h-3.5" />
+                <Settings2 className="w-3.5 h-3.5 shrink-0" />
                 Opsi Lanjutan
                 {showAdvancedSettings ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 )}
               </button>
             </div>
@@ -1038,7 +1060,7 @@ export function SantriSheetTab({
           /* Guided Step-by-Step Setup when Form OR Sheet is not yet ready */
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-hair/70">
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-display text-xl font-semibold text-forest-deep">
                   Siapkan {activeUnit.nama}
                 </h3>
@@ -1054,12 +1076,12 @@ export function SantriSheetTab({
                   onClick={() => setShowAdvancedSettings((prev) => !prev)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-full border border-border-hair bg-white text-ink-muted hover:text-forest-deep cursor-pointer whitespace-nowrap self-start sm:self-auto"
                 >
-                  <Settings2 className="w-3.5 h-3.5" />
+                  <Settings2 className="w-3.5 h-3.5 shrink-0" />
                   Opsi Lanjutan
                   {showAdvancedSettings ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                   )}
                 </button>
               )}
@@ -1067,9 +1089,9 @@ export function SantriSheetTab({
 
             {/* Step 1: Google Form Setup */}
             {!hasActiveForm ? (
-              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+              <div className="p-5 rounded-2xl bg-canvas space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <p className="text-xs font-semibold text-gold-deep">
                       Langkah 1 · Formulir Pendaftaran
                     </p>
@@ -1082,14 +1104,14 @@ export function SantriSheetTab({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                     <button
                       type="button"
                       disabled={creatingForm || connectingWorkspace}
                       onClick={() => handleRequestCreateForm(activeUnit.id)}
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-gold-light" />
+                      <Sparkles className="w-3.5 h-3.5 text-gold-light shrink-0" />
                       {creatingForm
                         ? creatingStatusText || 'Membuat...'
                         : `Buat Form ${activeUnit.id} (1 Klik)`}
@@ -1102,14 +1124,14 @@ export function SantriSheetTab({
                         onClick={() => handleRequestCreateForm('ALL')}
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-forest/25 text-forest text-xs font-semibold rounded-full hover:bg-subtle disabled:opacity-60 cursor-pointer whitespace-nowrap"
                       >
-                        <ClipboardList className="w-3.5 h-3.5" />
+                        <ClipboardList className="w-3.5 h-3.5 shrink-0" />
                         Buat Semua 3 Form Sekaligus
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-border-hair/70">
+                <div className="pt-3 border-t border-border-hair/70">
                   {!showManualFormInput ? (
                     <button
                       type="button"
@@ -1128,7 +1150,7 @@ export function SantriSheetTab({
                         value={manualFormInput}
                         onChange={(e) => setManualFormInput(e.target.value)}
                         placeholder={`Tempel link Google Form ${activeUnit.id} (https://docs.google.com/forms/d/...)`}
-                        className="flex-1 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
+                        className="flex-1 min-w-0 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
                       />
                       <button
                         type="submit"
@@ -1142,19 +1164,19 @@ export function SantriSheetTab({
                 </div>
               </div>
             ) : (
-              <div className="px-4 py-3 rounded-2xl bg-subtle/60 border border-forest/15 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="inline-flex items-center gap-2 font-semibold text-forest">
+              <div className="px-4 py-3.5 rounded-2xl bg-subtle/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="inline-flex items-center gap-2 font-semibold text-forest min-w-0">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Langkah 1 selesai · Formulir {activeUnit.nama} sudah tayang</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <a
                     href={activeUnit.gform_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
                   >
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3 h-3 shrink-0" />
                     Buka Formulir
                   </a>
                   {activeUnit.gform_edit_url && (
@@ -1164,7 +1186,7 @@ export function SantriSheetTab({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
                     >
-                      <ExternalLink className="w-3 h-3" />
+                      <ExternalLink className="w-3 h-3 shrink-0" />
                       Buka Editor Form
                     </a>
                   )}
@@ -1174,9 +1196,9 @@ export function SantriSheetTab({
 
             {/* Step 2: Connect Spreadsheet */}
             {!hasActiveSheet ? (
-              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+              <div className="p-5 rounded-2xl bg-canvas space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <p className="text-xs font-semibold text-gold-deep">
                       Langkah 2 · Sambungkan Google Sheet
                     </p>
@@ -1187,11 +1209,11 @@ export function SantriSheetTab({
                       Jika belum pernah dibuat: buka <strong>Editor Form</strong>{' '}
                       unit ini → klik tab <strong>Jawaban</strong> → pilih{' '}
                       <strong>Link ke Spreadsheet</strong>. Setelah itu klik
-                      tombol sambungkan di sebelah kanan.
+                      tombol sambungkan di bawah.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                     {!accessToken ? (
                       <button
                         type="button"
@@ -1199,7 +1221,7 @@ export function SantriSheetTab({
                         onClick={ensureWorkspaceToken}
                         className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                       >
-                        <Link2 className="w-3.5 h-3.5 text-gold-light" />
+                        <Link2 className="w-3.5 h-3.5 text-gold-light shrink-0" />
                         {connectingWorkspace
                           ? 'Menghubungkan...'
                           : 'Hubungkan Akun Google'}
@@ -1211,7 +1233,7 @@ export function SantriSheetTab({
                         onClick={handleAutoDetectFromForm}
                         className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-gold-light" />
+                        <Sparkles className="w-3.5 h-3.5 text-gold-light shrink-0" />
                         {detectingSheet
                           ? 'Mencari Sheet...'
                           : 'Deteksi Otomatis dari Form'}
@@ -1225,7 +1247,7 @@ export function SantriSheetTab({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                         Buka Editor Form
                       </a>
                     )}
@@ -1234,14 +1256,14 @@ export function SantriSheetTab({
 
                 <form
                   onSubmit={handleConnectManualSheet}
-                  className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center pt-2 border-t border-border-hair/70"
+                  className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center pt-3 border-t border-border-hair/70"
                 >
                   <input
                     type="text"
                     value={manualSheetInput}
                     onChange={(e) => setManualSheetInput(e.target.value)}
                     placeholder="Atau tempel langsung link Google Sheet unit ini (https://docs.google.com/spreadsheets/d/...)"
-                    className="flex-1 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
+                    className="flex-1 min-w-0 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
                   />
                   <button
                     type="submit"
@@ -1253,10 +1275,10 @@ export function SantriSheetTab({
                 </form>
               </div>
             ) : activeSheetLink ? (
-              <div className="px-4 py-3 rounded-2xl bg-subtle/60 border border-forest/15 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="inline-flex items-center gap-2 font-semibold text-forest">
+              <div className="px-4 py-3.5 rounded-2xl bg-subtle/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="inline-flex items-center gap-2 font-semibold text-forest min-w-0">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>
+                  <span className="truncate">
                     Langkah 2 selesai · Terhubung ke {activeSheetLink.spreadsheetTitle}
                   </span>
                 </div>
@@ -1266,7 +1288,7 @@ export function SantriSheetTab({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3 h-3 shrink-0" />
                   Lihat Google Sheet
                 </a>
               </div>
@@ -1277,10 +1299,10 @@ export function SantriSheetTab({
         {/* Collapsible Advanced Panel: Edit Links, Tabs & Hidden "Buat Form Baru" */}
         {showAdvancedSettings && (
           <div className="pt-5 border-t border-border-hair/80 space-y-5">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
               {/* Advanced A: Google Form Link & Replace */}
-              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
-                <div className="flex items-start justify-between gap-3">
+              <div className="p-5 rounded-2xl bg-canvas space-y-4 flex flex-col justify-between min-w-0">
+                <div className="space-y-4">
                   <div>
                     <h4 className="font-display text-base font-semibold text-forest-deep">
                       Pengaturan Formulir {activeUnit.nama}
@@ -1290,64 +1312,64 @@ export function SantriSheetTab({
                       untuk dibagikan ke wali santri.
                     </p>
                   </div>
-                </div>
 
-                <form onSubmit={handleSaveUnitFormUrl} className="space-y-2.5">
-                  <label className="block text-[11px] font-medium text-ink-muted">
-                    Link Publik Google Form {activeUnit.id}
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="url"
-                      value={manualFormInput}
-                      onChange={(e) => setManualFormInput(e.target.value)}
-                      placeholder={`https://docs.google.com/forms/d/...`}
-                      className="flex-1 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
-                    />
-                    <button
-                      type="submit"
-                      disabled={savingFormUrl}
-                      className="px-4 py-2 bg-forest text-white text-xs font-semibold rounded-xl hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
-                    >
-                      {savingFormUrl ? 'Menyimpan...' : 'Simpan Link'}
-                    </button>
-                  </div>
-                </form>
-
-                {hasActiveForm && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {activeUnit.gform_edit_url && (
-                      <a
-                        href={activeUnit.gform_edit_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
+                  <form onSubmit={handleSaveUnitFormUrl} className="space-y-2.5">
+                    <label className="block text-[11px] font-medium text-ink-muted">
+                      Link Publik Google Form {activeUnit.id}
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="url"
+                        value={manualFormInput}
+                        onChange={(e) => setManualFormInput(e.target.value)}
+                        placeholder="https://docs.google.com/forms/d/..."
+                        className="flex-1 min-w-0 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingFormUrl}
+                        className="px-4 py-2 bg-forest text-white text-xs font-semibold rounded-xl hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Buka Editor Form
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopyUnitUrl(activeUnit.id, activeUnit.gform_url)
-                      }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-ink text-xs font-semibold rounded-full hover:bg-subtle cursor-pointer whitespace-nowrap"
-                    >
-                      {copiedActive ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-forest" />
-                          Link Tersalin
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Salin Link Form
-                        </>
+                        {savingFormUrl ? 'Menyimpan...' : 'Simpan Link'}
+                      </button>
+                    </div>
+                  </form>
+
+                  {hasActiveForm && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {activeUnit.gform_edit_url && (
+                        <a
+                          href={activeUnit.gform_edit_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          Buka Editor Form
+                        </a>
                       )}
-                    </button>
-                  </div>
-                )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyUnitUrl(activeUnit.id, activeUnit.gform_url)
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-ink text-xs font-semibold rounded-full hover:bg-subtle cursor-pointer whitespace-nowrap"
+                      >
+                        {copiedActive ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-forest shrink-0" />
+                            Link Tersalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 shrink-0" />
+                            Salin Link Form
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 {/* Guarded Replace/Create Form Action — safely tucked away */}
                 <div className="pt-3 border-t border-border-hair/70 space-y-2.5">
@@ -1363,7 +1385,7 @@ export function SantriSheetTab({
                       onClick={() => handleRequestCreateForm(activeUnit.id)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gold/50 text-gold-deep text-xs font-semibold rounded-full hover:bg-gold-soft disabled:opacity-60 cursor-pointer whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
                       {creatingForm
                         ? creatingStatusText || 'Membuat...'
                         : `Buat Form ${activeUnit.id} Baru`}
@@ -1381,58 +1403,60 @@ export function SantriSheetTab({
               </div>
 
               {/* Advanced B: Google Sheet Link & Tab */}
-              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h4 className="font-display text-base font-semibold text-forest-deep">
-                      Sambungan Google Sheet {activeUnit.nama}
-                    </h4>
-                    <p className="text-xs text-ink-muted mt-0.5">
-                      Ganti file Google Sheet atau pilih tab halaman di dalamnya.
-                    </p>
+              <div className="p-5 rounded-2xl bg-canvas space-y-4 flex flex-col justify-between min-w-0">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="font-display text-base font-semibold text-forest-deep">
+                        Sambungan Google Sheet {activeUnit.nama}
+                      </h4>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        Ganti file Google Sheet atau pilih tab halaman di dalamnya.
+                      </p>
+                    </div>
+                    {activeUnit.gform_id && (
+                      <button
+                        type="button"
+                        disabled={detectingSheet || loadingSheet}
+                        onClick={handleAutoDetectFromForm}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-subtle text-forest text-xs font-semibold rounded-full hover:bg-[#dfece2] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                        {detectingSheet ? 'Mendeteksi...' : 'Deteksi dari Form'}
+                      </button>
+                    )}
                   </div>
-                  {activeUnit.gform_id && (
-                    <button
-                      type="button"
-                      disabled={detectingSheet || loadingSheet}
-                      onClick={handleAutoDetectFromForm}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-subtle text-forest text-xs font-semibold rounded-full hover:bg-[#dfece2] disabled:opacity-60 cursor-pointer whitespace-nowrap"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      {detectingSheet ? 'Mendeteksi...' : 'Deteksi dari Form'}
-                    </button>
-                  )}
+
+                  <form onSubmit={handleConnectManualSheet} className="space-y-2.5">
+                    <label className="block text-[11px] font-medium text-ink-muted">
+                      Link Google Sheet {activeUnit.id}
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={manualSheetInput}
+                        onChange={(e) => setManualSheetInput(e.target.value)}
+                        placeholder="https://docs.google.com/spreadsheets/d/..."
+                        className="flex-1 min-w-0 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
+                      />
+                      <button
+                        type="submit"
+                        disabled={detectingSheet || loadingSheet}
+                        className="px-4 py-2 bg-forest-deep text-white text-xs font-semibold rounded-xl hover:bg-forest disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        Simpan Sheet
+                      </button>
+                    </div>
+                  </form>
                 </div>
 
-                <form onSubmit={handleConnectManualSheet} className="space-y-2.5">
-                  <label className="block text-[11px] font-medium text-ink-muted">
-                    Link Google Sheet {activeUnit.id}
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      value={manualSheetInput}
-                      onChange={(e) => setManualSheetInput(e.target.value)}
-                      placeholder="https://docs.google.com/spreadsheets/d/..."
-                      className="flex-1 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
-                    />
-                    <button
-                      type="submit"
-                      disabled={detectingSheet || loadingSheet}
-                      className="px-4 py-2 bg-forest-deep text-white text-xs font-semibold rounded-xl hover:bg-forest disabled:opacity-60 cursor-pointer whitespace-nowrap"
-                    >
-                      Simpan Sheet
-                    </button>
-                  </div>
-                </form>
-
                 {activeSheetLink && availableTabs.length > 0 && (
-                  <div className="pt-2 border-t border-border-hair/70 flex flex-wrap items-center gap-2 text-xs">
+                  <div className="pt-3 border-t border-border-hair/70 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-ink-muted">Tab yang dibaca:</span>
                     <select
                       value={activeSheetLink.sheetTitle}
                       onChange={(e) => handleSwitchSheetTab(e.target.value)}
-                      className="px-3 py-1.5 bg-white border border-border-hair rounded-xl font-medium text-ink"
+                      className="px-3 py-1.5 bg-white border border-border-hair rounded-xl font-medium text-ink max-w-full"
                     >
                       {availableTabs.map((tab) => (
                         <option key={tab.sheetId} value={tab.title}>
@@ -1487,7 +1511,7 @@ export function SantriSheetTab({
           {/* Missing Status/Role Column Helper */}
           {headers.length > 0 && roleColumnIndex === -1 && (
             <div className="p-4 sm:p-5 rounded-3xl bg-gold-soft border border-gold/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <p className="text-sm font-semibold text-forest-deep">
                   Kolom Status Santri belum ada di Google Sheet ini
                 </p>
@@ -1499,9 +1523,9 @@ export function SantriSheetTab({
               <button
                 type="button"
                 onClick={() => setShowConfirmAddRoleCol(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep shrink-0 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep cursor-pointer whitespace-nowrap self-start sm:self-auto"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 shrink-0" />
                 Tambahkan Kolom Status
               </button>
             </div>
@@ -1510,13 +1534,13 @@ export function SantriSheetTab({
           {/* Pending Role Changes Action Bar */}
           {pendingUpdatesList.length > 0 && (
             <div className="sticky top-4 z-20 p-4 rounded-2xl bg-forest-deep text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm">
+              <div className="text-xs sm:text-sm min-w-0">
                 <strong className="text-gold-light">
                   {pendingUpdatesList.length} perubahan status
                 </strong>{' '}
                 siap disimpan ke Google Sheet ({activeSheetLink?.spreadsheetTitle}).
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setPendingRoles({})}
@@ -1529,7 +1553,7 @@ export function SantriSheetTab({
                   onClick={() => setShowConfirmSaveRoles(true)}
                   className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-gold text-forest-deep rounded-full hover:bg-gold-hover cursor-pointer whitespace-nowrap"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-3.5 h-3.5 shrink-0" />
                   Simpan ke Google Sheet
                 </button>
               </div>
@@ -1772,11 +1796,13 @@ export function SantriSheetTab({
           onClick={() => setDetailRow(null)}
         >
           <div
+            ref={detailModalRef}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl"
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl focus:outline-none"
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hair/70">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-semibold text-gold-deep">
                   Data Santri Baris #{detailRow.rowNumber} · {activeUnit.nama}
                 </p>
@@ -1788,14 +1814,14 @@ export function SantriSheetTab({
                 type="button"
                 aria-label="Tutup"
                 onClick={() => setDetailRow(null)}
-                className="p-2 rounded-2xl bg-canvas text-ink-muted cursor-pointer"
+                className="p-2 rounded-2xl bg-canvas text-ink-muted hover:text-ink cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {detailRow.fotoUrls.length > 0 && (
-              <div className="p-4 rounded-2xl bg-subtle/80 border border-forest/15 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-subtle/80 space-y-2.5">
                 <p className="text-xs font-semibold text-forest flex items-center gap-1.5">
                   <FileImage className="w-4 h-4" />
                   Lampiran Foto &amp; Berkas
@@ -1831,7 +1857,7 @@ export function SantriSheetTab({
               {detailRow.rawCells.map((cell, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-2xl bg-canvas border border-border-hair/70 space-y-0.5"
+                  className="p-3 rounded-2xl bg-canvas space-y-0.5 min-w-0"
                 >
                   <dt className="text-[11px] font-medium text-ink-muted">
                     {cell.header}
@@ -1853,12 +1879,16 @@ export function SantriSheetTab({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+          <div
+            ref={confirmFormModalRef}
+            tabIndex={-1}
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-5 shadow-2xl focus:outline-none"
+          >
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5 text-gold-deep" />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 min-w-0 flex-1">
                 <h4 className="font-display text-lg font-semibold text-forest-deep">
                   {confirmFormTarget === 'ALL'
                     ? 'Buat 3 Google Form (TKQ, TPQ, TQA) Baru?'
@@ -1869,7 +1899,7 @@ export function SantriSheetTab({
                     ? 'Aplikasi akan membuat 3 Google Form baru di akun Google Anda dan memasangkannya ke website:'
                     : 'Aplikasi akan membuat 1 Google Form baru dan memasangkannya ke halaman Pendaftaran:'}
                 </p>
-                <ul className="text-xs text-ink space-y-1 bg-canvas rounded-2xl p-3 border border-border-hair/80">
+                <ul className="text-xs text-ink space-y-1 bg-canvas rounded-2xl p-3">
                   {(confirmFormTarget === 'ALL'
                     ? (['TKQ', 'TPQ', 'TQA'] as UnitCode[])
                     : [confirmFormTarget]
@@ -1898,7 +1928,7 @@ export function SantriSheetTab({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border-hair/70">
               <button
                 type="button"
                 disabled={creatingForm}
@@ -1930,12 +1960,16 @@ export function SantriSheetTab({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+          <div
+            ref={saveRolesModalRef}
+            tabIndex={-1}
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-5 shadow-2xl focus:outline-none"
+          >
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5 text-gold-deep" />
               </div>
-              <div className="space-y-2 flex-1">
+              <div className="space-y-2 flex-1 min-w-0">
                 <h4 className="font-display text-lg font-semibold text-forest-deep">
                   Simpan Perubahan Status Santri ke Google Sheet?
                 </h4>
@@ -1948,7 +1982,7 @@ export function SantriSheetTab({
                   (tab <strong>{activeSheetLink?.sheetTitle}</strong>):
                 </p>
 
-                <ul className="max-h-44 overflow-y-auto space-y-1.5 bg-canvas rounded-2xl p-3 border border-border-hair text-xs">
+                <ul className="max-h-44 overflow-y-auto space-y-1.5 bg-canvas rounded-2xl p-3 text-xs">
                   {pendingUpdatesList.map((u) => (
                     <li key={u.rowNumber} className="text-ink">
                       • Baris #{u.rowNumber} <strong>{u.namaSantri}</strong>:{' '}
@@ -1960,7 +1994,7 @@ export function SantriSheetTab({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border-hair/70">
               <button
                 type="button"
                 disabled={savingRoles}
@@ -1975,7 +2009,7 @@ export function SantriSheetTab({
                 onClick={handleConfirmSaveRoles}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5 shrink-0" />
                 {savingRoles ? 'Menyimpan...' : 'Ya, Simpan ke Google Sheet'}
               </button>
             </div>
@@ -1990,12 +2024,16 @@ export function SantriSheetTab({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+          <div
+            ref={addRoleColModalRef}
+            tabIndex={-1}
+            className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-5 shadow-2xl focus:outline-none"
+          >
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0 flex-1">
                 <h4 className="font-display text-lg font-semibold text-forest-deep">
                   Tambahkan Kolom Status ke Google Sheet?
                 </h4>
@@ -2007,7 +2045,7 @@ export function SantriSheetTab({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border-hair/70">
               <button
                 type="button"
                 disabled={savingRoles}

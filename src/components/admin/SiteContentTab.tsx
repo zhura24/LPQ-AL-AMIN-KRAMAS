@@ -318,7 +318,7 @@ export function SiteContentTab({
   const headerInfo = SECTION_HEADERS[section];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Clean Single-Level Page Header */}
       <div className="card-soft rounded-3xl p-6 sm:p-7">
         <h2 className="font-display text-2xl font-semibold text-forest-deep">
@@ -345,9 +345,9 @@ export function SiteContentTab({
         {/* SECTION: Kontak & Pendaftaran */}
         {section === 'kontak' && (
           <div className="space-y-6">
-            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5">
+            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5 overflow-x-clip">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-hair/70">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-display text-lg font-semibold text-forest-deep">
                     Status Pendaftaran &amp; Kontak WhatsApp
                   </h3>
@@ -357,7 +357,7 @@ export function SiteContentTab({
                   </p>
                 </div>
 
-                <label className="inline-flex items-center gap-3 px-4 py-2.5 bg-canvas rounded-2xl border border-border-hair/80 text-xs font-semibold text-forest cursor-pointer">
+                <label className="inline-flex items-center gap-3 px-4 py-2.5 bg-canvas rounded-2xl border border-border-hair/80 text-xs font-semibold text-forest cursor-pointer self-start sm:self-auto whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={draft.pendaftaran_dibuka}
@@ -367,11 +367,13 @@ export function SiteContentTab({
                         pendaftaran_dibuka: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 accent-forest"
+                    className="w-4 h-4 accent-forest shrink-0"
                   />
-                  {draft.pendaftaran_dibuka
-                    ? 'Pendaftaran Dibuka'
-                    : 'Pendaftaran Ditutup Sementara'}
+                  <span>
+                    {draft.pendaftaran_dibuka
+                      ? 'Pendaftaran Dibuka'
+                      : 'Pendaftaran Ditutup Sementara'}
+                  </span>
                 </label>
               </div>
 
@@ -558,9 +560,9 @@ export function SiteContentTab({
         {/* SECTION: Jadwal & Kegiatan */}
         {section === 'jadwal' && (
           <div className="space-y-6">
-            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5">
+            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5 overflow-x-clip">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-hair/70">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-display text-lg font-semibold text-forest-deep">
                     Jadwal Mengaji &amp; Ekstrakurikuler
                   </h3>
@@ -571,9 +573,9 @@ export function SiteContentTab({
                 <button
                   type="button"
                   onClick={addSchedule}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-subtle text-forest rounded-full hover:bg-[#E1ECE4] cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-subtle text-forest rounded-full hover:bg-[#E1ECE4] cursor-pointer whitespace-nowrap self-start sm:self-auto"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   Tambah Jadwal Baru
                 </button>
               </div>
@@ -582,9 +584,9 @@ export function SiteContentTab({
                 {draft.schedules.map((row, idx) => (
                   <div
                     key={row.id}
-                    className="p-4 sm:p-5 bg-canvas rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+                    className="p-4 sm:p-5 bg-canvas rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3 sm:items-end"
                   >
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-3 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Hari
                       </label>
@@ -597,7 +599,7 @@ export function SiteContentTab({
                         className="w-full px-3 py-2 text-sm bg-white border border-border-hair rounded-xl"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-3 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Jam Mengaji
                       </label>
@@ -610,7 +612,7 @@ export function SiteContentTab({
                         className="w-full px-3 py-2 font-mono text-xs bg-white border border-border-hair rounded-xl"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-3 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Unit / Kelas
                       </label>
@@ -623,7 +625,7 @@ export function SiteContentTab({
                         className="w-full px-3 py-2 text-sm bg-white border border-border-hair rounded-xl"
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="sm:col-span-2 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Pembimbing
                       </label>
@@ -714,8 +716,8 @@ export function SiteContentTab({
         {/* SECTION: Profil Lembaga */}
         {section === 'profil' && (
           <div className="space-y-6">
-            <div className="card-soft rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gold/30">
-              <div className="space-y-0.5">
+            <div className="card-soft rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gold/30 overflow-x-clip">
+              <div className="space-y-0.5 min-w-0">
                 <p className="text-sm font-semibold text-forest-deep">
                   Data Resmi Kalender &amp; Brosur LPQ Al Amin Kramas
                 </p>
@@ -727,16 +729,16 @@ export function SiteContentTab({
               <button
                 type="button"
                 onClick={handleLoadOfficialCalendarPreset}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-gold-soft border border-gold/40 text-gold-deep text-xs font-semibold rounded-full hover:bg-[#efe4cc] cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-gold-soft border border-gold/40 text-gold-deep text-xs font-semibold rounded-full hover:bg-[#efe4cc] cursor-pointer whitespace-nowrap self-start sm:self-auto"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 Muat Profil Kalender LPQ
               </button>
             </div>
 
-            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between gap-4 pb-3 border-b border-border-hair/70">
-                <div>
+            <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5 overflow-x-clip">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border-hair/70">
+                <div className="min-w-0">
                   <h3 className="font-display text-lg font-semibold text-forest-deep">
                     Program Unggulan LPQ
                   </h3>
@@ -747,9 +749,9 @@ export function SiteContentTab({
                 <button
                   type="button"
                   onClick={addProgram}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-subtle text-forest rounded-full hover:bg-[#E1ECE4] cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-subtle text-forest rounded-full hover:bg-[#E1ECE4] cursor-pointer whitespace-nowrap self-start sm:self-auto"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   Tambah Program
                 </button>
               </div>
@@ -758,9 +760,9 @@ export function SiteContentTab({
                 {draft.programs.map((prog, idx) => (
                   <div
                     key={prog.id}
-                    className="p-4 sm:p-5 bg-canvas rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3 items-start text-sm"
+                    className="p-4 sm:p-5 bg-canvas rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3 sm:items-end text-sm"
                   >
-                    <div className="sm:col-span-4">
+                    <div className="sm:col-span-4 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Nama Program
                       </label>
@@ -773,7 +775,7 @@ export function SiteContentTab({
                         className="w-full px-3 py-2 bg-white border border-border-hair rounded-xl"
                       />
                     </div>
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-5 min-w-0">
                       <label className="block text-xs text-ink-muted mb-1">
                         Keterangan Singkat
                       </label>
@@ -786,24 +788,24 @@ export function SiteContentTab({
                         className="w-full px-3 py-2 bg-white border border-border-hair rounded-xl"
                       />
                     </div>
-                    <div className="sm:col-span-1 flex items-center gap-2 pt-7">
-                      <input
-                        type="checkbox"
-                        checked={prog.aktif}
-                        onChange={(e) =>
-                          updateProgram(idx, { aktif: e.target.checked })
-                        }
-                        className="w-4 h-4 accent-forest"
-                      />
-                      <span className="text-xs text-ink">Tampil</span>
-                    </div>
-                    <div className="sm:col-span-2 flex justify-end pt-6">
+                    <div className="sm:col-span-3 flex items-center justify-between sm:justify-end gap-3 min-h-[38px]">
+                      <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={prog.aktif}
+                          onChange={(e) =>
+                            updateProgram(idx, { aktif: e.target.checked })
+                          }
+                          className="w-4 h-4 accent-forest"
+                        />
+                        <span>Tampil</span>
+                      </label>
                       <button
                         type="button"
                         onClick={() => removeProgram(idx)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 rounded-xl cursor-pointer whitespace-nowrap"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
                         Hapus
                       </button>
                     </div>
@@ -977,24 +979,27 @@ export function SiteContentTab({
             </section>
 
             {/* Dewan Pengurus & Paguyuban Wali Santri */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="card-soft rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-hair/70">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+              <section className="card-soft rounded-3xl p-6 space-y-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-hair/70">
                   <h3 className="font-display text-lg font-semibold text-forest-deep">
                     Dewan Pengurus LPQ
                   </h3>
                   <button
                     type="button"
                     onClick={() => addBoardMember('dewan_pengurus')}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-subtle text-forest rounded-full cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-subtle text-forest rounded-full cursor-pointer whitespace-nowrap"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
                     Tambah
                   </button>
                 </div>
                 <div className="space-y-2.5">
                   {(draft.dewan_pengurus || []).map((m, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:items-center"
+                    >
                       <input
                         type="text"
                         value={m.jabatan}
@@ -1004,49 +1009,54 @@ export function SiteContentTab({
                           })
                         }
                         placeholder="Jabatan"
-                        className="col-span-4 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
+                        className="sm:col-span-4 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl min-w-0"
                       />
-                      <input
-                        type="text"
-                        value={m.nama}
-                        onChange={(e) =>
-                          updateBoardList('dewan_pengurus', idx, {
-                            nama: e.target.value,
-                          })
-                        }
-                        placeholder="Nama"
-                        className="col-span-7 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeBoardMember('dewan_pengurus', idx)}
-                        className="col-span-1 p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
-                        aria-label="Hapus baris"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="sm:col-span-8 flex items-center gap-2 min-w-0">
+                        <input
+                          type="text"
+                          value={m.nama}
+                          onChange={(e) =>
+                            updateBoardList('dewan_pengurus', idx, {
+                              nama: e.target.value,
+                            })
+                          }
+                          placeholder="Nama"
+                          className="flex-1 min-w-0 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeBoardMember('dewan_pengurus', idx)}
+                          className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer shrink-0"
+                          aria-label="Hapus baris"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               </section>
 
-              <section className="card-soft rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-hair/70">
+              <section className="card-soft rounded-3xl p-6 space-y-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-hair/70">
                   <h3 className="font-display text-lg font-semibold text-forest-deep">
                     Paguyuban Wali Santri
                   </h3>
                   <button
                     type="button"
                     onClick={() => addBoardMember('paguyuban_wali')}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-gold-soft text-gold-deep rounded-full cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-gold-soft text-gold-deep rounded-full cursor-pointer whitespace-nowrap"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
                     Tambah
                   </button>
                 </div>
                 <div className="space-y-2.5">
                   {(draft.paguyuban_wali || []).map((m, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:items-center"
+                    >
                       <input
                         type="text"
                         value={m.jabatan}
@@ -1056,27 +1066,29 @@ export function SiteContentTab({
                           })
                         }
                         placeholder="Jabatan"
-                        className="col-span-4 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
+                        className="sm:col-span-4 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl min-w-0"
                       />
-                      <input
-                        type="text"
-                        value={m.nama}
-                        onChange={(e) =>
-                          updateBoardList('paguyuban_wali', idx, {
-                            nama: e.target.value,
-                          })
-                        }
-                        placeholder="Nama"
-                        className="col-span-7 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeBoardMember('paguyuban_wali', idx)}
-                        className="col-span-1 p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
-                        aria-label="Hapus baris"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="sm:col-span-8 flex items-center gap-2 min-w-0">
+                        <input
+                          type="text"
+                          value={m.nama}
+                          onChange={(e) =>
+                            updateBoardList('paguyuban_wali', idx, {
+                              nama: e.target.value,
+                            })
+                          }
+                          placeholder="Nama"
+                          className="flex-1 min-w-0 px-2.5 py-2 text-xs bg-canvas border border-border-hair rounded-xl"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeBoardMember('paguyuban_wali', idx)}
+                          className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer shrink-0"
+                          aria-label="Hapus baris"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1089,9 +1101,9 @@ export function SiteContentTab({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-7 py-3.5 bg-forest text-white text-sm font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-forest text-white text-sm font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 shadow-sm transition-all cursor-pointer whitespace-nowrap"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4 shrink-0" />
             {saving ? 'Menyimpan...' : 'Simpan & Tayangkan ke Website'}
           </button>
         </div>
@@ -1099,11 +1111,11 @@ export function SiteContentTab({
 
       {/* Admin Portal Accounts & Activity Logs directly inside Profil & Admin */}
       {section === 'profil' && (
-        <div className="space-y-8 pt-2 border-t border-border-hair/70">
-          <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5">
+        <div className="space-y-8 pt-4 border-t border-border-hair/70">
+          <section className="card-soft rounded-3xl p-6 sm:p-7 space-y-5 overflow-x-clip">
             <div className="pb-3 border-b border-border-hair/70 flex items-center gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-forest" />
-              <div>
+              <ShieldCheck className="w-5 h-5 text-forest shrink-0" />
+              <div className="min-w-0">
                 <h3 className="font-display text-lg font-semibold text-forest-deep">
                   Daftar Akun Google Pengurus (Tambah Admin)
                 </h3>
@@ -1128,9 +1140,9 @@ export function SiteContentTab({
 
             <form
               onSubmit={handleAddAdmin}
-              className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-sm bg-canvas rounded-2xl p-4"
+              className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-sm bg-canvas rounded-2xl p-4 sm:p-5"
             >
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-4 min-w-0">
                 <label className="block text-xs text-ink-muted mb-1">
                   Email Google Pengurus
                 </label>
@@ -1143,7 +1155,7 @@ export function SiteContentTab({
                   className="w-full px-3 py-2 bg-white border border-border-hair rounded-xl"
                 />
               </div>
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-3 min-w-0">
                 <label className="block text-xs text-ink-muted mb-1">
                   Nama Pengurus
                 </label>
@@ -1156,7 +1168,7 @@ export function SiteContentTab({
                   className="w-full px-3 py-2 bg-white border border-border-hair rounded-xl"
                 />
               </div>
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-3 min-w-0">
                 <label className="block text-xs text-ink-muted mb-1">
                   Tugas
                 </label>
@@ -1176,32 +1188,34 @@ export function SiteContentTab({
                   disabled={adminSaving}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-forest text-white text-xs font-semibold rounded-xl hover:bg-forest-deep cursor-pointer whitespace-nowrap"
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
                   Tambah
                 </button>
               </div>
             </form>
 
             <div className="divide-y divide-border-hair/70 border border-border-hair/70 rounded-2xl overflow-hidden">
-              <div className="px-4 py-3.5 flex items-center justify-between gap-4 bg-canvas">
-                <div>
-                  <p className="text-sm font-semibold text-ink">
+              <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-canvas">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink break-all">
                     {BOOTSTRAPPED_ADMIN_EMAIL}
                   </p>
                   <p className="text-xs text-ink-muted">
                     Akun Utama Pengelola · Penanggung Jawab
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-forest">Utama</span>
+                <span className="text-xs font-semibold text-forest whitespace-nowrap">
+                  Utama
+                </span>
               </div>
               {admins.map((a) => (
                 <div
                   key={a.id}
-                  className="px-4 py-3.5 flex items-center justify-between gap-4 bg-white"
+                  className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-white"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">{a.nama}</p>
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-xs text-ink-muted break-all">
                       {a.email} · {a.peran}
                     </p>
                   </div>
@@ -1210,7 +1224,7 @@ export function SiteContentTab({
                       <button
                         type="button"
                         onClick={() => handleRemoveAdmin(a.id)}
-                        className="text-xs font-semibold text-red-700 hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-red-700 hover:underline cursor-pointer whitespace-nowrap"
                       >
                         Hapus Akses
                       </button>

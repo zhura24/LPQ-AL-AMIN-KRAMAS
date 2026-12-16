@@ -438,15 +438,15 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
     menu === 'kontak' || menu === 'jadwal' || menu === 'profil';
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-canvas flex flex-col lg:flex-row overflow-x-clip">
       {/* Direct Single-Level Sidebar */}
-      <aside className="lg:w-68 bg-white border-b lg:border-b-0 lg:border-r border-border-hair/80 flex flex-col justify-between shrink-0">
-        <div className="p-5 space-y-6">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-border-hair/70">
-            <div className="flex items-center gap-2.5">
+      <aside className="lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-border-hair/80 flex flex-col justify-between shrink-0">
+        <div className="p-4 sm:p-5 space-y-4 lg:space-y-6">
+          <div className="flex items-center justify-between gap-2 pb-3 lg:pb-4 border-b border-border-hair/70">
+            <div className="flex items-center gap-2.5 min-w-0">
               <RubElHizbEmblem className="w-5 h-5 text-gold shrink-0" />
-              <div>
-                <p className="font-display text-lg font-semibold text-forest-deep leading-tight">
+              <div className="min-w-0">
+                <p className="font-display text-lg font-semibold text-forest-deep leading-tight truncate">
                   {config.nama_tpq}
                 </p>
                 <p className="text-xs text-ink-muted">Portal Pengurus</p>
@@ -454,7 +454,10 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
             </div>
           </div>
 
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <nav
+            aria-label="Menu Portal Pengurus"
+            className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeMenu === item.id;
@@ -463,16 +466,14 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
                   key={item.id}
                   type="button"
                   onClick={() => navigateAdminMenu(item.id)}
-                  className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-forest text-white shadow-xs'
                       : 'text-ink-muted hover:bg-subtle hover:text-ink'
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {item.label}
-                  </span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -480,7 +481,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
         </div>
 
         <div className="hidden lg:block p-5 border-t border-border-hair/70 space-y-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-semibold text-ink truncate">
               {user.displayName || 'Pengurus LPQ'}
             </p>
@@ -492,7 +493,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               onClick={() => onNavigate('beranda')}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium bg-canvas border border-border-hair/80 text-ink rounded-2xl hover:bg-subtle cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               Lihat Website Publik
             </button>
             <button
@@ -500,7 +501,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               onClick={handleSignOut}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-2xl cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
               Keluar
             </button>
           </div>
@@ -509,28 +510,30 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white/90 backdrop-blur-md border-b border-border-hair/80 px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-sm text-ink-muted truncate">
-            <span>Portal Pengurus</span>
-            <span aria-hidden="true" className="mx-1">
+        <header className="bg-white/90 backdrop-blur-md border-b border-border-hair/80 px-4 sm:px-8 min-h-16 py-2 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-ink-muted min-w-0">
+            <span className="hidden sm:inline shrink-0">Portal Pengurus</span>
+            <span aria-hidden="true" className="hidden sm:inline mx-0.5 shrink-0">
               /
             </span>
-            <span className="font-semibold text-forest-deep">{activeTabLabel}</span>
+            <span className="font-semibold text-forest-deep truncate">
+              {activeTabLabel}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-center gap-1.5 lg:hidden">
               <button
                 type="button"
                 onClick={() => onNavigate('beranda')}
-                className="px-3.5 py-1.5 text-xs font-medium border border-border-hair rounded-full cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-medium border border-border-hair rounded-full cursor-pointer whitespace-nowrap"
               >
                 Lihat Web
               </button>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-3.5 py-1.5 text-xs font-medium text-red-700 border border-red-200 rounded-full cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-200 rounded-full cursor-pointer whitespace-nowrap"
               >
                 Keluar
               </button>
@@ -542,7 +545,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               aria-label="Bantuan dan Tutorial Pengurus"
               aria-pressed={activeMenu === 'help'}
               title="Bantuan & Tutorial Pengurus"
-              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 activeMenu === 'help'
                   ? 'bg-forest text-white border-forest shadow-xs'
                   : 'bg-canvas border-border-hair text-forest-deep hover:bg-subtle'
@@ -553,7 +556,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
           </div>
         </header>
 
-        <main className="p-5 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+        <main className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 min-w-0">
           {activeMenu === 'home' && (
             <AdminHomeOverview
               adminName={user.displayName || user.email || 'Pengurus'}
