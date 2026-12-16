@@ -8,10 +8,12 @@ import {
   LANTERN_ARCH_IMAGE_PATH,
 } from '../data/defaultSiteConfig';
 import { IslamicPageBanner, SoftReveal } from './IslamicOrnaments';
+import { useModalA11y } from '../lib/useModalA11y';
 
 interface NewsPageProps {
   config: SiteConfig;
   newsItems: NewsItem[];
+  loading?: boolean;
 }
 
 const CATEGORIES: ('Semua' | NewsCategory)[] = [
@@ -33,12 +35,15 @@ function getArticleImage(category: NewsCategory): string {
   }
 }
 
-export function NewsPage({ config, newsItems }: NewsPageProps) {
+export function NewsPage({ config, newsItems, loading = false }: NewsPageProps) {
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | NewsCategory>(
     'Semua'
   );
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(null);
   const prefersReduced = useReducedMotion();
+  const readerRef = useModalA11y<HTMLDivElement>(Boolean(activeArticle), () =>
+    setActiveArticle(null)
+  );
 
   const publishedNews = useMemo(
     () => newsItems.filter((n) => n.dipublikasikan),
@@ -63,16 +68,16 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-8">
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EFF4F0] rounded-2xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-subtle rounded-2xl">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center justify-center px-4 py-2 min-h-11 sm:min-h-0 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-[#14532D] text-white font-semibold shadow-sm'
-                    : 'text-[#5A665E] hover:text-[#1F2924]'
+                    ? 'bg-forest text-white font-semibold shadow-sm'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {cat}
@@ -80,21 +85,35 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
             ))}
           </div>
 
-          <span className="text-xs text-[#5A665E] tabular-nums">
+          <span className="text-xs text-ink-muted tabular-nums">
             {filteredNews.length} berita
           </span>
         </div>
 
         {/* Articles */}
-        {filteredNews.length === 0 ? (
-          <div className="card-soft rounded-3xl p-12 text-center space-y-2">
-            <Newspaper className="w-8 h-8 text-[#14532D] mx-auto" />
-            <p className="text-sm font-semibold text-[#1F2924]">
+        {loading && filteredNews.length === 0 ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="card-soft rounded-3xl p-12 text-center space-y-3"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block w-6 h-6 rounded-full border-2 border-forest/25 border-t-[#14532D] animate-spin motion-reduce:animate-none"
+            />
+            <p className="text-sm font-medium text-ink-muted">
+              Memuat berita terbaru…
+            </p>
+          </div>
+        ) : filteredNews.length === 0 ? (
+          <div className="card-soft rounded-3xl p-12 text-center space-y-2" role="status" aria-live="polite">
+            <Newspaper className="w-8 h-8 text-forest mx-auto" />
+            <p className="text-sm font-semibold text-ink">
               {publishedNews.length === 0 || selectedCategory === 'Semua'
                 ? 'Belum ada berita atau pengumuman yang ditayangkan'
                 : `Belum ada berita pada kategori ${selectedCategory}`}
             </p>
-            <p className="text-xs text-[#5A665E]">
+            <p className="text-xs text-ink-muted">
               {publishedNews.length === 0 || selectedCategory === 'Semua'
                 ? 'Informasi kegiatan dan pengumuman resmi dari pengurus akan tampil di halaman ini.'
                 : 'Pilih kategori lain atau lihat Semua untuk melihat kabar terbaru.'}
@@ -109,18 +128,22 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                   onClick={() => setActiveArticle(leadArticle)}
                   className="card-soft card-soft-hover rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 cursor-pointer group"
                 >
-                  <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto bg-[#EFF4F0] overflow-hidden">
+                  <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto bg-subtle overflow-hidden">
                     <img
                       src={getArticleImage(leadArticle.kategori)}
                       alt={leadArticle.judul}
+                      width={1200}
+                      height={896}
+                      decoding="async"
+                      fetchPriority="high"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="lg:col-span-6 p-7 sm:p-9 flex flex-col justify-between space-y-5">
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-[#5A665E]">
-                        <span className="font-semibold text-[#14532D]">
+                      <div className="flex items-center gap-2 text-xs text-ink-muted">
+                        <span className="font-semibold text-forest">
                           {leadArticle.kategori}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -128,19 +151,19 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                           {leadArticle.tanggal_publikasi}
                         </span>
                       </div>
-                      <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F3D2E] leading-snug">
+                      <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep leading-snug">
                         {leadArticle.judul}
                       </h2>
-                      <p className="text-sm sm:text-base text-[#5A665E] leading-relaxed line-clamp-3">
+                      <p className="text-sm sm:text-base text-ink-muted leading-relaxed line-clamp-3">
                         {leadArticle.ringkasan}
                       </p>
                     </div>
 
-                    <div className="pt-4 border-t border-[#E2DFD7]/70 flex items-center justify-between gap-3">
-                      <span className="text-xs text-[#5A665E]">
+                    <div className="pt-4 border-t border-border-hair/70 flex items-center justify-between gap-3">
+                      <span className="text-xs text-ink-muted">
                         {leadArticle.penulis}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest">
                         Baca Artikel
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -159,18 +182,22 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                       onClick={() => setActiveArticle(article)}
                       className="h-full card-soft card-soft-hover rounded-3xl overflow-hidden flex flex-col justify-between cursor-pointer group"
                     >
-                      <div className="aspect-[16/10] bg-[#EFF4F0] overflow-hidden">
+                      <div className="aspect-[16/10] bg-subtle overflow-hidden">
                         <img
                           src={getArticleImage(article.kategori)}
                           alt={article.judul}
+                          width={1200}
+                          height={896}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       </div>
                       <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                         <div className="space-y-2">
-                          <div className="flex items-center gap-2 text-xs text-[#5A665E]">
-                            <span className="font-semibold text-[#14532D]">
+                          <div className="flex items-center gap-2 text-xs text-ink-muted">
+                            <span className="font-semibold text-forest">
                               {article.kategori}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -178,18 +205,18 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                               {article.tanggal_publikasi}
                             </span>
                           </div>
-                          <h3 className="font-display text-lg font-semibold text-[#1F2924] leading-snug">
+                          <h3 className="font-display text-lg font-semibold text-ink leading-snug">
                             {article.judul}
                           </h3>
-                          <p className="text-sm text-[#5A665E] line-clamp-2 leading-relaxed">
+                          <p className="text-sm text-ink-muted line-clamp-2 leading-relaxed">
                             {article.ringkasan}
                           </p>
                         </div>
-                        <div className="pt-3 border-t border-[#E2DFD7]/70 flex items-center justify-between text-xs">
-                          <span className="text-[#5A665E] truncate">
+                        <div className="pt-3 border-t border-border-hair/70 flex items-center justify-between text-xs">
+                          <span className="text-ink-muted truncate">
                             {article.penulis}
                           </span>
-                          <span className="font-semibold text-[#14532D] shrink-0">
+                          <span className="font-semibold text-forest shrink-0">
                             Baca →
                           </span>
                         </div>
@@ -206,13 +233,16 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
         <AnimatePresence>
           {activeArticle && (
             <motion.div
+              ref={readerRef}
+              tabIndex={-1}
               initial={prefersReduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={prefersReduced ? undefined : { opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 focus:outline-none"
               role="dialog"
               aria-modal="true"
+              aria-label={activeArticle.judul}
               onClick={() => setActiveArticle(null)}
             >
               <motion.article
@@ -223,10 +253,10 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                 onClick={(e) => e.stopPropagation()}
                 className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-7 sm:p-9 space-y-5 shadow-2xl"
               >
-                <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E2DFD7]/70">
+                <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hair/70">
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-[#5A665E]">
-                      <span className="font-semibold text-[#14532D]">
+                    <div className="flex items-center gap-2 text-xs text-ink-muted">
+                      <span className="font-semibold text-forest">
                         {activeArticle.kategori}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -237,7 +267,7 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                       <span aria-hidden="true">·</span>
                       <span>{activeArticle.penulis}</span>
                     </div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F3D2E] leading-tight">
+                    <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep leading-tight">
                       {activeArticle.judul}
                     </h2>
                   </div>
@@ -246,26 +276,29 @@ export function NewsPage({ config, newsItems }: NewsPageProps) {
                     type="button"
                     aria-label="Tutup"
                     onClick={() => setActiveArticle(null)}
-                    className="p-2.5 rounded-2xl bg-[#FAF7F2] text-[#5A665E] hover:text-[#1F2924] hover:bg-[#EFF4F0] transition-colors cursor-pointer shrink-0"
+                    className="p-2.5 rounded-2xl bg-canvas text-ink-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="aspect-[16/9] rounded-2xl overflow-hidden bg-[#EFF4F0]">
+                <div className="aspect-[16/9] rounded-2xl overflow-hidden bg-subtle">
                   <img
                     src={getArticleImage(activeArticle.kategori)}
                     alt={activeArticle.judul}
+                    width={1200}
+                    height={896}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </div>
 
-                <p className="text-base font-medium text-[#14532D] leading-relaxed">
+                <p className="text-base font-medium text-forest leading-relaxed">
                   {activeArticle.ringkasan}
                 </p>
 
-                <div className="text-sm sm:text-base text-[#1F2924] leading-relaxed whitespace-pre-line">
+                <div className="text-sm sm:text-base text-ink leading-relaxed whitespace-pre-line">
                   {activeArticle.isi}
                 </div>
               </motion.article>

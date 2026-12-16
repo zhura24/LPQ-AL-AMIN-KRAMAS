@@ -1,11 +1,11 @@
 import type { NewsItem, SiteConfig } from '../types/tpq';
 
-export const HERO_IMAGE_PATH = '/src/assets/images/tpq_hero_learning_1796208075561.jpg';
-export const COURTYARD_IMAGE_PATH = '/src/assets/images/tpq_courtyard_building_1796208076463.jpg';
-export const QURAN_DETAIL_IMAGE_PATH = '/src/assets/images/tpq_quran_detail_1796208076935.jpg';
-export const MIHRAB_SANCTUARY_IMAGE_PATH = '/src/assets/images/tpq_mihrab_sanctuary_1796459736400.jpg';
-export const IQRA_STUDY_IMAGE_PATH = '/src/assets/images/tpq_iqra_hands_study_1796459736325.jpg';
-export const LANTERN_ARCH_IMAGE_PATH = '/src/assets/images/tpq_islamic_lantern_arch_1796459736030.jpg';
+export const HERO_IMAGE_PATH = '/src/assets/images/tpq_hero_learning_1796208075561.webp';
+export const COURTYARD_IMAGE_PATH = '/src/assets/images/tpq_courtyard_building_1796208076463.webp';
+export const QURAN_DETAIL_IMAGE_PATH = '/src/assets/images/tpq_quran_detail_1796208076935.webp';
+export const MIHRAB_SANCTUARY_IMAGE_PATH = '/src/assets/images/tpq_mihrab_sanctuary_1796459736400.webp';
+export const IQRA_STUDY_IMAGE_PATH = '/src/assets/images/tpq_iqra_hands_study_1796459736325.webp';
+export const LANTERN_ARCH_IMAGE_PATH = '/src/assets/images/tpq_islamic_lantern_arch_1796459736030.webp';
 
 export interface BrochureGalleryItem {
   id: string;
@@ -18,35 +18,35 @@ export interface BrochureGalleryItem {
 export const BROCHURE_GALLERY_ITEMS: BrochureGalleryItem[] = [
   {
     id: 'galeri-pimpinan',
-    src: '/assets/aistudio/image_c20061d4.png',
+    src: '/assets/aistudio/image_c20061d4.webp',
     title: 'Pembina, Sesepuh & Pendiri LPQ Al Amin',
     subtitle: 'Bpk H. Supriyono M.M., Kiyai Ngastawam, Bpk Sumarno & Bpk Ramelan Misbachul Munir',
     caption: 'Sejarah berdirinya LPQ Al Amin Kramas sejak 8 Juni 2016 hingga peresmian gedung 2 lantai pada 2023.',
   },
   {
     id: 'galeri-pengurus',
-    src: '/assets/aistudio/image_a571129b.png',
+    src: '/assets/aistudio/image_a571129b.webp',
     title: 'Dewan Pengurus LPQ Al Amin Kramas',
     subtitle: 'Sinergi pengurus lembaga, tokoh masyarakat, dan pengurus lingkungan RT/RW Kramas',
     caption: 'Kebersamaan jajaran pengurus dan kegiatan pembelajaran santri di gedung lembaga.',
   },
   {
     id: 'galeri-asatidz',
-    src: '/assets/aistudio/image_f0ead7c2.png',
+    src: '/assets/aistudio/image_f0ead7c2.webp',
     title: 'Dewan Asatidz LPQ Al Amin Kramas',
     subtitle: 'Pengajar lulusan pesantren, Hafidz/Hafidzah & bersertifikat Metode Yanbu’a',
     caption: 'Membina santri jenjang TKQ, TPQ, dan TQA dengan metode Yanbu’a.',
   },
   {
     id: 'galeri-khotaman',
-    src: '/assets/aistudio/image_68feadea.png',
+    src: '/assets/aistudio/image_68feadea.webp',
     title: 'Peserta Khotaman & Group Rebana',
     subtitle: 'Haflah Khotmil Qur’an, Wisuda BADKO LPQ Kota Semarang & Ekstrakurikuler Rebana',
     caption: 'Kegiatan pembinaan harian, mingguan, bulanan, hingga haflah tahunan santri.',
   },
   {
     id: 'galeri-paguyuban',
-    src: '/assets/aistudio/image_45567e5d.png',
+    src: '/assets/aistudio/image_45567e5d.webp',
     title: 'Pengurus Paguyuban Wali Santri',
     subtitle: 'Kebersamaan orang tua/wali dalam Kajian Senja Ramadhan & Peringatan 17 Agustus',
     caption: 'Sinergi wali santri bersama pengurus dalam mendukung kenyamanan belajar anak.',

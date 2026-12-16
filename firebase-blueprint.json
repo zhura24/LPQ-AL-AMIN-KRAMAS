@@ -687,17 +687,11 @@
       },
       "description": "Admin-only Google Sheets integration metadata, webhook token, and linked spreadsheet references."
     },
-    "/public_settings/{settingId}": {
-      "schema": {
-        "$ref": "#/entities/PublicSheetWebhookConfig"
-      },
-      "description": "Publicly readable non-secret webhook endpoint settings for 24-hour new registration append."
-    },
     "/registrations/{registrationId}": {
       "schema": {
         "$ref": "#/entities/Registration"
       },
-      "description": "Incoming PPDB registrations. Public create-only; read/update/delete strictly restricted to verified admins."
+      "description": "PPDB registrations archive. Strictly admin-only (public submissions go through Google Forms)."
     },
     "/students/{studentId}": {
       "schema": {

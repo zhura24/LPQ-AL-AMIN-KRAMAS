@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://lpq-al-amin-kramas.web.app/sitemap.xml

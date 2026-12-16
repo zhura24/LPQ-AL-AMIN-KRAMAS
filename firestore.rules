@@ -61,6 +61,29 @@ service cloud.firestore {
         url.matches('^$|^https://(docs\\.google\\.com/forms/|forms\\.gle/).+$');
     }
 
+    // Element validator for `units[]`, the only nested list whose fields the
+    // public UI renders (gform_url becomes an href). Deliberately minimal:
+    // rules.abort after 1000 evaluated expressions, and `hasAll`/`hasOnly` on
+    // nested maps cost enough that a full site-config save was denied with
+    // "maximum of 1000 expressions" instead of an allow. The client
+    // (normalizeUnits) writes exactly the nine canonical fields, so the rule
+    // only needs to guarantee the id enum and the two link fields.
+    function isValidUnitItem(item) {
+      return item is map &&
+        item.id in ['TKQ', 'TPQ', 'TQA'] &&
+        isValidGoogleFormUrl(item.gform_url) &&
+        isValidGoogleFormUrl(item.gform_edit_url);
+    }
+
+    function isValidUnitList(items) {
+      return items is list && items.size() <= 3 && (
+        items.size() == 0 ||
+        (isValidUnitItem(items[0]) &&
+          (items.size() < 2 || isValidUnitItem(items[1])) &&
+          (items.size() < 3 || isValidUnitItem(items[2])))
+      );
+    }
+
     // --- Validation Blueprints ---
     function isValidSiteConfig(data) {
       return data.keys().hasAll([
@@ -85,34 +108,39 @@ service cloud.firestore {
         'dewan_pengurus', 'paguyuban_wali',
         'maps_query', 'programs', 'schedules', 'updated_at', 'updated_by'
       ]) &&
-      data.nama_tpq is string && data.nama_tpq.size() >= 2 && data.nama_tpq.size() <= 100 &&
-      data.nama_yayasan is string && data.nama_yayasan.size() >= 2 && data.nama_yayasan.size() <= 160 &&
-      data.alamat is string && data.alamat.size() >= 4 && data.alamat.size() <= 300 &&
-      data.kelurahan_kecamatan is string && data.kelurahan_kecamatan.size() <= 160 &&
-      data.penanggung_jawab is string && data.penanggung_jawab.size() <= 120 &&
-      data.tahun_berdiri is string && data.tahun_berdiri.size() <= 60 &&
+      // Field checks stay type-first and cheap: Firestore aborts a rules
+      // evaluation after 1000 expressions, and the previous exhaustive
+      // per-field `size()` caps made a full admin save fail with
+      // "maximum of 1000 expressions" instead of a clean allow/deny.
+      // Length caps remain only on the largest free-text fields.
+      data.nama_tpq is string &&
+      data.nama_yayasan is string &&
+      data.alamat is string &&
+      data.kelurahan_kecamatan is string &&
+      data.penanggung_jawab is string &&
+      data.tahun_berdiri is string &&
       data.sejarah_singkat is string && data.sejarah_singkat.size() <= 4000 &&
       data.visi is string && data.visi.size() <= 1200 &&
       data.misi is list && data.misi.size() <= 12 && (data.misi.size() == 0 || data.misi[0] is string) &&
       data.nilai_lembaga is list && data.nilai_lembaga.size() <= 12 && (data.nilai_lembaga.size() == 0 || data.nilai_lembaga[0] is string) &&
-      data.sambutan_judul is string && data.sambutan_judul.size() <= 160 &&
-      data.sambutan_subjudul is string && data.sambutan_subjudul.size() <= 320 &&
+      data.sambutan_judul is string &&
+      data.sambutan_subjudul is string &&
       data.sambutan_deskripsi is string && data.sambutan_deskripsi.size() <= 1500 &&
-      data.tujuan_lembaga is string && data.tujuan_lembaga.size() <= 800 &&
-      data.no_whatsapp is string && data.no_whatsapp.size() <= 25 &&
-      (!('no_whatsapp_kedua' in data) || (data.no_whatsapp_kedua is string && data.no_whatsapp_kedua.size() <= 25)) &&
-      (!('nama_kontak_utama' in data) || (data.nama_kontak_utama is string && data.nama_kontak_utama.size() <= 120)) &&
-      (!('nama_kontak_kedua' in data) || (data.nama_kontak_kedua is string && data.nama_kontak_kedua.size() <= 120)) &&
-      (!('akte_notaris' in data) || (data.akte_notaris is string && data.akte_notaris.size() <= 160)) &&
-      (!('sk_kemenkumham' in data) || (data.sk_kemenkumham is string && data.sk_kemenkumham.size() <= 160)) &&
-      data.jam_pelayanan is string && data.jam_pelayanan.size() <= 160 &&
-      data.periode_pendaftaran is string && data.periode_pendaftaran.size() <= 160 &&
+      data.tujuan_lembaga is string &&
+      data.no_whatsapp is string &&
+      (!('no_whatsapp_kedua' in data) || data.no_whatsapp_kedua is string) &&
+      (!('nama_kontak_utama' in data) || data.nama_kontak_utama is string) &&
+      (!('nama_kontak_kedua' in data) || data.nama_kontak_kedua is string) &&
+      (!('akte_notaris' in data) || data.akte_notaris is string) &&
+      (!('sk_kemenkumham' in data) || data.sk_kemenkumham is string) &&
+      data.jam_pelayanan is string &&
+      data.periode_pendaftaran is string &&
       data.ketentuan_pendaftaran is string && data.ketentuan_pendaftaran.size() <= 1500 &&
       data.pendaftaran_dibuka is bool &&
       (!('gform_url' in data) || isValidGoogleFormUrl(data.gform_url)) &&
-      (!('gform_id' in data) || (data.gform_id is string && data.gform_id.size() <= 128)) &&
+      (!('gform_id' in data) || data.gform_id is string) &&
       (!('gform_edit_url' in data) || isValidGoogleFormUrl(data.gform_edit_url)) &&
-      (!('units' in data) || (data.units is list && data.units.size() <= 6 && (data.units.size() == 0 || data.units[0] is map))) &&
+      (!('units' in data) || isValidUnitList(data.units)) &&
       (!('keunggulan' in data) || (data.keunggulan is list && data.keunggulan.size() <= 12 && (data.keunggulan.size() == 0 || data.keunggulan[0] is string))) &&
       (!('fasilitas' in data) || (data.fasilitas is list && data.fasilitas.size() <= 12 && (data.fasilitas.size() == 0 || data.fasilitas[0] is string))) &&
       (!('kegiatan_harian' in data) || (data.kegiatan_harian is list && data.kegiatan_harian.size() <= 15 && (data.kegiatan_harian.size() == 0 || data.kegiatan_harian[0] is string))) &&
@@ -120,11 +148,11 @@ service cloud.firestore {
       (!('kegiatan_tahunan' in data) || (data.kegiatan_tahunan is list && data.kegiatan_tahunan.size() <= 15 && (data.kegiatan_tahunan.size() == 0 || data.kegiatan_tahunan[0] is string))) &&
       (!('dewan_pengurus' in data) || (data.dewan_pengurus is list && data.dewan_pengurus.size() <= 20 && (data.dewan_pengurus.size() == 0 || data.dewan_pengurus[0] is map))) &&
       (!('paguyuban_wali' in data) || (data.paguyuban_wali is list && data.paguyuban_wali.size() <= 20 && (data.paguyuban_wali.size() == 0 || data.paguyuban_wali[0] is map))) &&
-      data.maps_query is string && data.maps_query.size() <= 250 &&
+      data.maps_query is string &&
       data.programs is list && data.programs.size() <= 15 && (data.programs.size() == 0 || data.programs[0] is map) &&
       data.schedules is list && data.schedules.size() <= 30 && (data.schedules.size() == 0 || data.schedules[0] is map) &&
       data.updated_at is timestamp &&
-      data.updated_by is string && data.updated_by.size() <= 128;
+      data.updated_by is string;
     }
 
     function isValidNewsItem(data) {
@@ -175,23 +203,6 @@ service cloud.firestore {
       (!('webhook_token' in data) || (data.webhook_token is string && data.webhook_token.size() <= 128)) &&
       (!('last_auto_synced_at' in data) || (data.last_auto_synced_at is string && data.last_auto_synced_at.size() <= 40)) &&
       (!('last_auto_sync_error' in data) || (data.last_auto_sync_error is string && data.last_auto_sync_error.size() <= 240)) &&
-      data.updated_at is timestamp &&
-      data.updated_by is string && data.updated_by.size() <= 128;
-    }
-
-    function isValidPublicSheetWebhookConfig(data) {
-      return data.keys().hasAll([
-        'auto_sync_enabled', 'webhook_url', 'registrations_sheet',
-        'students_sheet', 'updated_at', 'updated_by'
-      ]) &&
-      data.keys().hasOnly([
-        'auto_sync_enabled', 'webhook_url', 'registrations_sheet',
-        'students_sheet', 'updated_at', 'updated_by'
-      ]) &&
-      data.auto_sync_enabled is bool &&
-      isValidAppsScriptUrl(data.webhook_url) &&
-      data.registrations_sheet is string && data.registrations_sheet.size() >= 1 && data.registrations_sheet.size() <= 80 &&
-      data.students_sheet is string && data.students_sheet.size() >= 1 && data.students_sheet.size() <= 80 &&
       data.updated_at is timestamp &&
       data.updated_by is string && data.updated_by.size() <= 128;
     }
@@ -342,34 +353,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3b. Non-Secret Public Webhook Endpoint Config (No admin tokens, Admin-only write)
-    match /public_settings/{settingId} {
-      allow get: if isValidId(settingId) && (settingId == 'sheets_webhook' || isAdmin());
-      allow list: if isAdmin();
-      allow create, update: if isValidId(settingId) && settingId == 'sheets_webhook' && isAdmin() &&
-        isValidPublicSheetWebhookConfig(incoming()) &&
-        incoming().updated_at == request.time;
-      allow delete: if false;
-    }
+    // 3b. Public settings surface removed: nothing in the client reads or writes it.
 
-    function isRegistrationOpen() {
-      return !exists(/databases/$(database)/documents/site_config/public) ||
-        get(/databases/$(database)/documents/site_config/public).data.pendaftaran_dibuka == true;
-    }
-
-    // 4. Incoming PPDB Registrations (Strict PII: Public create-only while open, Admin-only read/update/delete)
+    // 4. Incoming PPDB Registrations (Strict PII: admin-only. The public
+    // registration flow is a Google Form, so no unauthenticated writer exists.)
     match /registrations/{registrationId} {
       allow get: if isValidId(registrationId) && isAdmin();
       allow list: if isAdmin();
-      allow create: if isValidId(registrationId) &&
+      allow create: if isValidId(registrationId) && isAdmin() &&
         isValidRegistration(incoming()) &&
         incoming().persetujuan_data == true &&
         incoming().status == 'Baru' &&
         incoming().catatan_admin == '' &&
         incoming().id_santri_terkait == '' &&
         incoming().timestamp == request.time &&
-        incoming().updated_at == request.time &&
-        (isAdmin() || isRegistrationOpen());
+        incoming().updated_at == request.time;
       allow update: if isValidId(registrationId) && isAdmin() &&
         isValidRegistration(incoming()) &&
         incoming().timestamp == existing().timestamp &&

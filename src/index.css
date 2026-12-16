@@ -15,8 +15,11 @@
   --color-forest-deep: #0F3D2E;
   --color-forest-hover: #166534;
   --color-gold: #C59B43;
-  --color-gold-deep: #9A7428;
+  /* Darkened from #9A7428 so small gold labels clear 4.5:1 on cream/card surfaces */
+  --color-gold-deep: #8A6420;
   --color-gold-soft: #F7F1E3;
+  --color-gold-light: #E3C178;
+  --color-gold-hover: #D6AE58;
 }
 
 @layer base {
@@ -25,10 +28,77 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+  }
+
+  /* The sticky header must not cover the element a skip link or #anchor targets */
+  :target,
+  main [id],
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  /* Remove the double-tap zoom delay on touch without blocking pinch zoom */
+  a, button, [role='button'], label, summary {
+    touch-action: manipulation;
+  }
+
+  /* Visible, high-contrast focus for every interactive element.
+     Inner dark rim keeps the ring legible on cream, the gold ring on green. */
+  :where(a, button, [role='button'], summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(15, 61, 46, 0.9);
+    border-radius: 0.25rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(a, button, [role='button'], summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+      transition: none;
+    }
+  }
+}
+
+/* Minimum 44px touch targets on small screens and touch pointers */
+@media (pointer: coarse), (max-width: 640px) {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+/* Skip link: hidden until focused */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 60;
+  transform: translateY(-200%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 9999px;
+  background-color: #0f3d2e;
+  color: #faf7f2;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px -12px rgba(15, 61, 46, 0.6);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
   }
 }
 
@@ -53,7 +123,8 @@
     border-color 220ms ease;
 }
 
-.card-soft-hover:hover {
+.card-soft-hover:hover,
+.card-soft-hover:focus-within {
   transform: translateY(-3px);
   border-color: rgba(197, 155, 67, 0.55);
   box-shadow: 0 18px 40px -16px rgba(15, 61, 46, 0.16);

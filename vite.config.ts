@@ -33,6 +33,31 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      // Split the long-lived vendor code out of the app chunk so a content
+      // change does not invalidate ~600 KB of React/Firebase in every cache.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                // Firestore only: `firebase/auth` must stay with the lazily
+                // imported admin chunk, so grouping all of @firebase together
+                // would drag auth back into the public bundle.
+                name: 'firebase-firestore',
+                test: /node_modules[\\/](@firebase[\\/](firestore|database|util|component|logger|webchannel|app[\\/])|firebase[\\/](firestore|app)[\\/])/,
+                priority: 20,
+              },
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 10,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

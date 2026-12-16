@@ -75,7 +75,7 @@ export function ProgramsSchedulePage({
           <button
             type="button"
             onClick={() => go('pendaftaran')}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#C59B43] text-[#0F3D2E] text-xs font-semibold rounded-full hover:bg-[#D6AE58] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-gold text-forest-deep text-xs font-semibold rounded-full hover:bg-gold-hover transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {config.pendaftaran_dibuka
               ? 'Daftar / Pendataan Santri'
@@ -89,18 +89,23 @@ export function ProgramsSchedulePage({
         {/* 1. 6 Program Unggulan */}
         <section className="space-y-6">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#9A7428]">
-              <RubElHizbEmblem className="w-3.5 h-3.5" />
-              <span>6 Program Unggulan</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold-deep">
+                <RubElHizbEmblem className="w-3.5 h-3.5" />
+                <span>6 Program Unggulan</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep">
+                Kurikulum &amp; Materi
+              </h2>
             </div>
-            <span className="text-xs text-[#5A665E] tabular-nums">
+            <span className="text-xs text-ink-muted tabular-nums">
               {activePrograms.length} program aktif
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {activePrograms.length === 0 ? (
-              <div className="sm:col-span-2 lg:col-span-3 card-soft rounded-3xl p-8 text-center text-sm text-[#5A665E]">
+              <div className="sm:col-span-2 lg:col-span-3 card-soft rounded-3xl p-8 text-center text-sm text-ink-muted">
                 Belum ada program aktif yang ditampilkan saat ini.
               </div>
             ) : (
@@ -111,22 +116,22 @@ export function ProgramsSchedulePage({
                     <article className="h-full card-soft card-soft-hover rounded-3xl p-7 flex flex-col justify-between space-y-5">
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="w-12 h-12 rounded-2xl bg-[#EFF4F0] text-[#14532D] flex items-center justify-center">
+                          <div className="w-12 h-12 rounded-2xl bg-subtle text-forest flex items-center justify-center">
                             <Icon className="w-5 h-5" />
                           </div>
-                          <span className="font-mono text-xs text-[#9A7428] tabular-nums">
+                          <span className="font-mono text-xs text-gold-deep tabular-nums">
                             Program {String(index + 1).padStart(2, '0')}
                           </span>
                         </div>
-                        <h2 className="font-display text-xl font-semibold text-[#0F3D2E]">
+                        <h3 className="font-display text-xl font-semibold text-forest-deep">
                           {prog.nama}
-                        </h2>
-                        <p className="text-sm text-[#5A665E] leading-relaxed">
+                        </h3>
+                        <p className="text-sm text-ink-muted leading-relaxed">
                           {prog.deskripsi}
                         </p>
                       </div>
                       {prog.catatan && (
-                        <p className="pt-3.5 border-t border-[#E2DFD7]/70 text-xs text-[#14532D] font-medium">
+                        <p className="pt-3.5 border-t border-border-hair/70 text-xs text-forest font-medium">
                           {prog.catatan}
                         </p>
                       )}
@@ -144,24 +149,24 @@ export function ProgramsSchedulePage({
         <section className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F3D2E]">
-                Waktu Pendidikan &amp; Jadwal Unit
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep">
+                Waktu Pendidikan per Unit
               </h2>
-              <p className="text-sm text-[#5A665E] mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 {config.jam_pelayanan}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EFF4F0] rounded-2xl">
+            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-subtle rounded-2xl">
               {dayFilters.map((day) => (
                 <button
                   key={day}
                   type="button"
                   onClick={() => setSelectedDay(day)}
-                  className={`px-4 py-2 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center justify-center px-4 py-2 min-h-11 sm:min-h-0 text-xs font-medium rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     effectiveSelectedDay === day
-                      ? 'bg-[#14532D] text-white font-semibold shadow-sm'
-                      : 'text-[#5A665E] hover:text-[#1F2924]'
+                      ? 'bg-forest text-white font-semibold shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   {day}
@@ -172,7 +177,7 @@ export function ProgramsSchedulePage({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {filteredSchedules.length === 0 ? (
-              <div className="md:col-span-3 card-soft rounded-3xl p-8 text-center text-sm text-[#5A665E]">
+              <div className="md:col-span-3 card-soft rounded-3xl p-8 text-center text-sm text-ink-muted">
                 Belum ada jadwal untuk hari yang dipilih.
               </div>
             ) : (
@@ -181,21 +186,21 @@ export function ProgramsSchedulePage({
                   <div className="h-full card-soft card-soft-hover rounded-3xl p-6 sm:p-7 space-y-4 flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#9A7428] uppercase tracking-wider">
+                        <span className="font-semibold text-gold-deep uppercase tracking-wider">
                           {row.hari}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[#14532D] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-forest tabular-nums">
                           <Clock className="w-3.5 h-3.5" />
                           {row.waktu}
                         </span>
                       </div>
-                      <h3 className="font-display text-xl font-semibold text-[#0F3D2E] leading-snug">
+                      <h3 className="font-display text-xl font-semibold text-forest-deep leading-snug">
                         {row.kelas}
                       </h3>
                     </div>
-                    <p className="pt-3.5 border-t border-[#E2DFD7]/70 text-xs text-[#5A665E]">
+                    <p className="pt-3.5 border-t border-border-hair/70 text-xs text-ink-muted">
                       Pembimbing:{' '}
-                      <strong className="text-[#1F2924]">{row.pengajar}</strong>
+                      <strong className="text-ink">{row.pengajar}</strong>
                     </p>
                   </div>
                 </SoftReveal>
@@ -209,28 +214,28 @@ export function ProgramsSchedulePage({
         {/* 3. Rangkaian Kegiatan Harian, Mingguan/Bulanan, dan Tahunan */}
         <section className="space-y-6">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#9A7428]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold-deep">
               <CalendarHeart className="w-4 h-4" />
               <span>Agenda &amp; Pembinaan Santri</span>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F3D2E]">
-              Kegiatan Harian, Mingguan &amp; Tahunan
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep">
+              Kegiatan
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <SoftReveal>
               <div className="h-full card-soft rounded-3xl p-6 space-y-4">
-                <div className="flex items-center gap-2.5 text-[#14532D]">
-                  <Sun className="w-5 h-5 text-[#C59B43]" />
+                <div className="flex items-center gap-2.5 text-forest">
+                  <Sun className="w-5 h-5 text-gold" />
                   <h3 className="font-display text-lg font-semibold">
                     Kegiatan Harian
                   </h3>
                 </div>
-                <ul className="space-y-2.5 text-sm text-[#5A665E]">
+                <ul className="space-y-2.5 text-sm text-ink-muted">
                   {dailyActivities.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#14532D] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -240,16 +245,16 @@ export function ProgramsSchedulePage({
 
             <SoftReveal delay={0.05}>
               <div className="h-full card-soft rounded-3xl p-6 space-y-4">
-                <div className="flex items-center gap-2.5 text-[#14532D]">
-                  <Clock className="w-5 h-5 text-[#C59B43]" />
+                <div className="flex items-center gap-2.5 text-forest">
+                  <Clock className="w-5 h-5 text-gold" />
                   <h3 className="font-display text-lg font-semibold">
                     Mingguan &amp; Bulanan
                   </h3>
                 </div>
-                <ul className="space-y-2.5 text-sm text-[#5A665E]">
+                <ul className="space-y-2.5 text-sm text-ink-muted">
                   {weeklyMonthlyActivities.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#14532D] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -259,16 +264,16 @@ export function ProgramsSchedulePage({
 
             <SoftReveal delay={0.1}>
               <div className="h-full card-soft rounded-3xl p-6 space-y-4">
-                <div className="flex items-center gap-2.5 text-[#14532D]">
-                  <Award className="w-5 h-5 text-[#C59B43]" />
+                <div className="flex items-center gap-2.5 text-forest">
+                  <Award className="w-5 h-5 text-gold" />
                   <h3 className="font-display text-lg font-semibold">
                     Kegiatan Tahunan
                   </h3>
                 </div>
-                <ul className="space-y-2.5 text-sm text-[#5A665E]">
+                <ul className="space-y-2.5 text-sm text-ink-muted">
                   {annualActivities.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#14532D] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -280,7 +285,7 @@ export function ProgramsSchedulePage({
 
         {/* Bottom CTA */}
         <SoftReveal>
-          <section className="bg-[#0F3D2E] bg-islamic-lattice-dark text-[#FAF7F2] rounded-3xl p-7 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_18px_40px_-20px_rgba(15,61,46,0.45)]">
+          <section className="bg-forest-deep bg-islamic-lattice-dark text-canvas rounded-3xl p-7 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_18px_40px_-20px_rgba(15,61,46,0.45)]">
             <div className="space-y-1.5 max-w-xl">
               <h3 className="font-display text-2xl font-semibold text-white">
                 {config.pendaftaran_dibuka
@@ -296,7 +301,7 @@ export function ProgramsSchedulePage({
             <button
               type="button"
               onClick={() => go('pendaftaran')}
-              className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#C59B43] text-[#0F3D2E] text-sm font-semibold rounded-full hover:bg-[#D6AE58] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3.5 bg-gold text-forest-deep text-sm font-semibold rounded-full hover:bg-gold-hover transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {config.pendaftaran_dibuka
                 ? 'Pilih Formulir TKQ / TPQ / TQA'

@@ -11,6 +11,10 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Copy,
   ExternalLink,
   Eye,
   FileImage,
@@ -21,20 +25,26 @@ import {
   RefreshCw,
   Save,
   Search,
+  Settings2,
   Sparkles,
   Users,
   X,
 } from 'lucide-react';
-import type { SiteConfig, UnitCode } from '../../types/tpq';
-import { DEFAULT_SITE_CONFIG } from '../../data/defaultSiteConfig';
+import type { LpqUnit, SiteConfig, UnitCode } from '../../types/tpq';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
-import { formatWhatsAppUrl } from '../../lib/validation';
 import {
-  appendRoleColumnHeader,
-  extractSpreadsheetId,
+  createUnitRegistrationForm,
+  DEFAULT_UNIT_META,
+  extractGoogleFormId,
+  isFormsAuthError,
+  validateGoogleFormPublicUrl,
+} from '../../lib/googleForms';
+import {
   fetchFormLinkedSheetId,
   fetchSheetSantriRows,
   fetchSpreadsheetMetadata,
+  appendRoleColumnHeader,
+  extractSpreadsheetId,
   isSheetsAuthError,
   SANTRI_ROLE_OPTIONS,
   updateSheetRoleCells,
@@ -43,6 +53,11 @@ import {
   type UnitSheetLinkConfig,
   type UnitSheetsMap,
 } from '../../lib/googleSheets';
+import {
+  buildSiteConfigPayload,
+  normalizeUnits,
+} from '../../lib/siteConfigPayload';
+import { formatWhatsAppUrl } from '../../lib/validation';
 
 interface SantriSheetTabProps {
   config: SiteConfig;
@@ -50,14 +65,14 @@ interface SantriSheetTabProps {
   connectingWorkspace?: boolean;
   onConnectWorkspace: () => Promise<string | null>;
   onClearWorkspaceToken: () => void;
-  onGoToFormsSetup: () => void;
+  onGoToHelp?: () => void;
   adminUser: { uid: string; email: string; name: string };
 }
 
 const ROLE_BADGE_STYLES: Record<string, string> = {
-  'Daftar Santri Baru': 'bg-[#F7F1E3] text-[#9A7428] border-[#C59B43]/30',
+  'Daftar Santri Baru': 'bg-gold-soft text-gold-deep border-gold/30',
   'Pendataan Santri Lama': 'bg-sky-50 text-sky-800 border-sky-200',
-  'Santri Aktif': 'bg-[#EFF4F0] text-[#14532D] border-[#14532D]/20',
+  'Santri Aktif': 'bg-subtle text-forest border-forest/20',
   'Alumni / Lulus': 'bg-stone-100 text-stone-700 border-stone-300',
   'Tidak Aktif': 'bg-red-50 text-red-700 border-red-200',
 };
@@ -68,15 +83,13 @@ export function SantriSheetTab({
   connectingWorkspace = false,
   onConnectWorkspace,
   onClearWorkspaceToken,
-  onGoToFormsSetup,
+  onGoToHelp,
   adminUser,
 }: SantriSheetTabProps) {
-  const units = useMemo(
-    () =>
-      config.units && config.units.length > 0
-        ? config.units
-        : DEFAULT_SITE_CONFIG.units || [],
-    [config.units]
+  const units = useMemo(() => normalizeUnits(config.units), [config.units]);
+  const anyUnitHasForm = useMemo(
+    () => units.some((u) => u.gform_url.trim().length > 0),
+    [units]
   );
 
   const [selectedUnitId, setSelectedUnitId] = useState<UnitCode>('TPQ');
@@ -84,6 +97,9 @@ export function SantriSheetTab({
   const [loadingSettings, setLoadingSettings] = useState(true);
 
   const [manualSheetInput, setManualSheetInput] = useState('');
+  const [manualFormInput, setManualFormInput] = useState('');
+  const [showManualFormInput, setShowManualFormInput] = useState(false);
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const [availableTabs, setAvailableTabs] = useState<SpreadsheetTabInfo[]>([]);
 
   const [headers, setHeaders] = useState<string[]>([]);
@@ -91,6 +107,15 @@ export function SantriSheetTab({
   const [rows, setRows] = useState<SheetSantriRow[]>([]);
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [detectingSheet, setDetectingSheet] = useState(false);
+  const [savingFormUrl, setSavingFormUrl] = useState(false);
+
+  const [confirmFormTarget, setConfirmFormTarget] = useState<
+    UnitCode | 'ALL' | null
+  >(null);
+  const [creatingForm, setCreatingForm] = useState(false);
+  const [creatingStatusText, setCreatingStatusText] = useState('');
+  const [pendingFormToken, setPendingFormToken] = useState<string | null>(null);
+  const [copiedUnitId, setCopiedUnitId] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('Semua');
@@ -111,6 +136,15 @@ export function SantriSheetTab({
     [units, selectedUnitId]
   );
   const activeSheetLink = unitSheets[selectedUnitId];
+  const hasActiveForm = Boolean(activeUnit?.gform_url.trim());
+  const hasActiveSheet = Boolean(activeSheetLink?.spreadsheetId);
+
+  // Keep manual form input synced when switching units or after config updates
+  useEffect(() => {
+    setManualFormInput(activeUnit?.gform_url || '');
+    setShowAdvancedSettings(false);
+    setShowManualFormInput(false);
+  }, [selectedUnitId, activeUnit?.gform_url]);
 
   // Load saved spreadsheet connections from admin_settings/sheets
   useEffect(() => {
@@ -122,13 +156,8 @@ export function SantriSheetTab({
         if (snap.exists()) {
           const data = snap.data() as {
             sync_hashes_json?: string;
-            spreadsheet_id?: string;
-            spreadsheet_title?: string;
-            spreadsheet_url?: string;
-            registrations_sheet?: string;
-            last_synced_at?: string;
           };
-          let parsed: UnitSheetsMap = {};
+          const parsed: UnitSheetsMap = {};
           if (data.sync_hashes_json) {
             try {
               const raw = JSON.parse(data.sync_hashes_json) as Record<
@@ -141,7 +170,7 @@ export function SantriSheetTab({
                   parsed[code] = {
                     spreadsheetId: entry.spreadsheetId,
                     spreadsheetTitle:
-                      entry.spreadsheetTitle || `Spreadsheet ${code}`,
+                      entry.spreadsheetTitle || `Google Sheet ${code}`,
                     spreadsheetUrl:
                       entry.spreadsheetUrl ||
                       `https://docs.google.com/spreadsheets/d/${entry.spreadsheetId}/edit`,
@@ -193,10 +222,10 @@ export function SantriSheetTab({
         last_synced_at: nowIso,
         sync_hashes_json: JSON.stringify(nextMap).slice(0, 99000),
         updated_at: serverTimestamp(),
-        updated_by: (adminUser.email || adminUser.uid).slice(0, 128),
+        updated_by: adminUser.uid.slice(0, 128),
       });
     },
-    [adminUser.email, adminUser.uid]
+    [adminUser.uid]
   );
 
   const loadSheetData = useCallback(
@@ -257,15 +286,15 @@ export function SantriSheetTab({
           onClearWorkspaceToken();
           setFeedback({
             type: 'error',
-            text: 'Sesi izin Google Sheets berakhir atau belum diberi izin membaca Spreadsheet. Klik tombol Hubungkan Google Sheets di atas.',
+            text: 'Izin baca Google Sheet belum aktif atau sudah habis. Klik tombol Hubungkan Akun Google.',
           });
         } else {
           setFeedback({
             type: 'error',
             text:
               err instanceof Error
-                ? `Gagal membaca Spreadsheet: ${err.message}`
-                : 'Gagal membaca data dari Google Spreadsheet.',
+                ? `Gagal membaca Google Sheet: ${err.message}`
+                : 'Gagal membaca data dari Google Sheet.',
           });
         }
       } finally {
@@ -301,10 +330,183 @@ export function SantriSheetTab({
     if (!token) {
       setFeedback({
         type: 'error',
-        text: 'Hubungkan akun Google dan centang izin Google Forms serta Google Sheets agar data santri dapat dibaca.',
+        text: 'Hubungkan akun Google dan centang izin Google Forms serta Google Sheets agar data bisa diakses.',
       });
     }
     return token;
+  };
+
+  // Save manual Google Form URL for the active unit
+  const handleSaveUnitFormUrl = async (e: FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    const check = validateGoogleFormPublicUrl(manualFormInput);
+    if (!check.valid) {
+      setFeedback({
+        type: 'error',
+        text: check.error || 'Link Google Form tidak valid.',
+      });
+      return;
+    }
+
+    setSavingFormUrl(true);
+    try {
+      const normalizedUrl = check.normalized;
+      const derivedId = normalizedUrl
+        ? extractGoogleFormId(normalizedUrl) ||
+          (normalizedUrl === activeUnit.gform_url.trim()
+            ? activeUnit.gform_id || ''
+            : '')
+        : '';
+      const derivedEdit = normalizedUrl
+        ? derivedId
+          ? `https://docs.google.com/forms/d/${encodeURIComponent(derivedId)}/edit`
+          : normalizedUrl === activeUnit.gform_url.trim()
+            ? activeUnit.gform_edit_url || ''
+            : ''
+        : '';
+
+      const unitOverrides: Partial<Record<UnitCode, Partial<LpqUnit>>> = {
+        [selectedUnitId]: {
+          gform_url: normalizedUrl,
+          gform_id: derivedId,
+          gform_edit_url: derivedEdit,
+        },
+      };
+
+      const payload = buildSiteConfigPayload(config, adminUser.uid, {
+        unitOverrides,
+        existingUnits: units,
+        extractFormId: extractGoogleFormId,
+      });
+
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'site_config', 'public'), payload);
+      batch.set(doc(collection(db, 'audit_logs')), {
+        tanggal: serverTimestamp(),
+        target_id: selectedUnitId,
+        jenis_perubahan: `Atur Link Formulir (${selectedUnitId})`,
+        ringkasan: normalizedUrl
+          ? `Memperbarui link Google Form unit ${activeUnit.nama}`
+          : `Mengosongkan link Google Form unit ${activeUnit.nama}`,
+        nama_petugas: adminUser.name,
+        uid_petugas: adminUser.uid,
+      });
+      await batch.commit();
+
+      setShowManualFormInput(false);
+      setFeedback({
+        type: 'success',
+        text: normalizedUrl
+          ? `Link Google Form ${activeUnit.nama} tersimpan dan langsung tayang di halaman Pendaftaran.`
+          : `Link Google Form ${activeUnit.nama} dikosongkan.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: 'Gagal menyimpan link Google Form. Pastikan akun Anda masih terhubung.',
+      });
+      handleFirestoreError(err, OperationType.WRITE, 'site_config/public');
+    } finally {
+      setSavingFormUrl(false);
+    }
+  };
+
+  const handleRequestCreateForm = async (target: UnitCode | 'ALL') => {
+    setFeedback(null);
+    const token = await ensureWorkspaceToken();
+    if (!token) return;
+    setPendingFormToken(token);
+    setConfirmFormTarget(target);
+  };
+
+  const handleConfirmCreateForm = async () => {
+    const token = pendingFormToken || accessToken;
+    if (!token || !confirmFormTarget) {
+      setConfirmFormTarget(null);
+      return;
+    }
+
+    const targets: UnitCode[] =
+      confirmFormTarget === 'ALL'
+        ? (['TKQ', 'TPQ', 'TQA'] as UnitCode[])
+        : [confirmFormTarget];
+
+    setCreatingForm(true);
+    setFeedback(null);
+
+    try {
+      const unitOverrides: Partial<Record<UnitCode, Partial<LpqUnit>>> = {};
+      const createdTitles: string[] = [];
+
+      for (const unitCode of targets) {
+        setCreatingStatusText(`Membuat Google Form unit ${unitCode}...`);
+        const created = await createUnitRegistrationForm(token, config, unitCode);
+        unitOverrides[unitCode] = {
+          gform_url: created.responderUri,
+          gform_id: created.formId,
+          gform_edit_url: created.editUri,
+        };
+        createdTitles.push(`${unitCode}: ${created.title}`);
+      }
+
+      setCreatingStatusText('Menyimpan link formulir ke website...');
+      const payload = buildSiteConfigPayload(config, adminUser.uid, {
+        unitOverrides,
+        existingUnits: units,
+        extractFormId: extractGoogleFormId,
+      });
+
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'site_config', 'public'), payload);
+      batch.set(doc(collection(db, 'audit_logs')), {
+        tanggal: serverTimestamp(),
+        target_id: targets.join(','),
+        jenis_perubahan: 'Pembuatan Google Form LPQ',
+        ringkasan: `Membuat ${targets.length} Google Form (${createdTitles.join(' | ').slice(0, 380)})`,
+        nama_petugas: adminUser.name,
+        uid_petugas: adminUser.uid,
+      });
+      await batch.commit();
+
+      setConfirmFormTarget(null);
+      setPendingFormToken(null);
+      setShowAdvancedSettings(false);
+      setFeedback({
+        type: 'success',
+        text:
+          targets.length === 3
+            ? 'Semua 3 Google Form (TKQ, TPQ, dan TQA) berhasil dibuat dan terpasang di website. Lanjutkan Langkah 2 di bawah untuk menyambungkan Google Sheet-nya.'
+            : `Google Form ${targets[0]} berhasil dibuat dan langsung terpasang di website.`,
+      });
+    } catch (err) {
+      if (isFormsAuthError(err)) {
+        onClearWorkspaceToken();
+      }
+      setConfirmFormTarget(null);
+      setFeedback({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? `Gagal membuat Google Form: ${err.message}`
+            : 'Gagal membuat Google Form. Coba hubungkan ulang akun Google Anda.',
+      });
+    } finally {
+      setCreatingForm(false);
+      setCreatingStatusText('');
+    }
+  };
+
+  const handleCopyUnitUrl = async (unitId: string, urlToCopy: string) => {
+    if (!urlToCopy) return;
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopiedUnitId(unitId);
+      setTimeout(() => setCopiedUnitId(null), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   const handleAutoDetectFromForm = async () => {
@@ -312,7 +514,7 @@ export function SantriSheetTab({
     if (!activeUnit?.gform_id) {
       setFeedback({
         type: 'info',
-        text: `Unit ${selectedUnitId} belum memiliki ID Google Form API. Anda bisa langsung menempelkan link Google Spreadsheet di kolom di bawah.`,
+        text: `Form ${activeUnit.nama} dipasang lewat link manual. Tempel link Google Sheet-nya langsung di kolom di bawah.`,
       });
       return;
     }
@@ -326,7 +528,7 @@ export function SantriSheetTab({
       if (!linkedId) {
         setFeedback({
           type: 'info',
-          text: `Google Form ${activeUnit.nama} belum ditautkan ke Spreadsheet. Buka Editor Form → tab Jawaban → klik "Link ke Spreadsheet", lalu klik Deteksi Ulang di sini.`,
+          text: `Formulir ${activeUnit.nama} belum ditautkan ke Google Sheet. Klik "Buka Editor Form" -> tab Jawaban -> "Link ke Spreadsheet", lalu klik "Deteksi Otomatis" lagi.`,
         });
         return;
       }
@@ -352,7 +554,7 @@ export function SantriSheetTab({
 
       setFeedback({
         type: 'success',
-        text: `Spreadsheet "${meta.title}" berhasil terhubung otomatis dari Google Form ${activeUnit.nama}!`,
+        text: `Google Sheet "${meta.title}" berhasil tersambung untuk unit ${activeUnit.nama}.`,
       });
     } catch (err) {
       if (isSheetsAuthError(err)) {
@@ -362,8 +564,8 @@ export function SantriSheetTab({
         type: 'error',
         text:
           err instanceof Error
-            ? `Gagal mendeteksi Spreadsheet dari Form: ${err.message}`
-            : 'Gagal mendeteksi Spreadsheet dari Google Form.',
+            ? `Gagal mendeteksi Google Sheet dari Formulir: ${err.message}`
+            : 'Gagal mendeteksi Google Sheet dari Formulir.',
       });
     } finally {
       setDetectingSheet(false);
@@ -377,7 +579,7 @@ export function SantriSheetTab({
     if (!extractedId) {
       setFeedback({
         type: 'error',
-        text: 'Masukkan link Google Spreadsheet yang valid (contoh: https://docs.google.com/spreadsheets/d/...).',
+        text: 'Masukkan link Google Sheet yang valid (contoh: https://docs.google.com/spreadsheets/d/...).',
       });
       return;
     }
@@ -408,7 +610,7 @@ export function SantriSheetTab({
 
       setFeedback({
         type: 'success',
-        text: `Spreadsheet "${meta.title}" terhubung untuk unit ${activeUnit.nama}.`,
+        text: `Google Sheet "${meta.title}" tersambung untuk unit ${activeUnit.nama}.`,
       });
     } catch (err) {
       if (isSheetsAuthError(err)) {
@@ -418,8 +620,8 @@ export function SantriSheetTab({
         type: 'error',
         text:
           err instanceof Error
-            ? `Gagal membuka Spreadsheet: ${err.message}`
-            : 'Gagal membuka Spreadsheet tersebut. Pastikan akun Google Anda memiliki akses edit.',
+            ? `Gagal membuka Google Sheet: ${err.message}`
+            : 'Gagal membuka Google Sheet tersebut. Pastikan akun Google Anda memiliki izin buka/edit.',
       });
     } finally {
       setDetectingSheet(false);
@@ -497,13 +699,12 @@ export function SantriSheetTab({
         }))
       );
 
-      // Log update to Firestore audit_logs
       const batch = writeBatch(db);
       batch.set(doc(collection(db, 'audit_logs')), {
         tanggal: serverTimestamp(),
         target_id: activeSheetLink.spreadsheetId.slice(0, 128),
-        jenis_perubahan: `Ubah Role Santri (${selectedUnitId})`,
-        ringkasan: `Memperbarui ${pendingUpdatesList.length} role santri di Spreadsheet ${activeSheetLink.spreadsheetTitle}: ${pendingUpdatesList
+        jenis_perubahan: `Ubah Status Santri (${selectedUnitId})`,
+        ringkasan: `Memperbarui ${pendingUpdatesList.length} status santri di ${activeSheetLink.spreadsheetTitle}: ${pendingUpdatesList
           .slice(0, 3)
           .map((u) => `${u.namaSantri} -> ${u.newRole}`)
           .join(', ')}`.slice(0, 480),
@@ -516,7 +717,7 @@ export function SantriSheetTab({
       await loadSheetData(token, activeSheetLink, selectedUnitId, true);
       setFeedback({
         type: 'success',
-        text: `${pendingUpdatesList.length} perubahan Role santri berhasil disimpan langsung ke Google Spreadsheet!`,
+        text: `${pendingUpdatesList.length} perubahan status santri berhasil disimpan ke Google Sheet.`,
       });
     } catch (err) {
       if (isSheetsAuthError(err)) {
@@ -527,8 +728,8 @@ export function SantriSheetTab({
         type: 'error',
         text:
           err instanceof Error
-            ? `Gagal memperbarui Google Spreadsheet: ${err.message}`
-            : 'Gagal menyimpan perubahan Role ke Google Spreadsheet.',
+            ? `Gagal menyimpan ke Google Sheet: ${err.message}`
+            : 'Gagal menyimpan perubahan status santri ke Google Sheet.',
       });
     } finally {
       setSavingRoles(false);
@@ -559,7 +760,7 @@ export function SantriSheetTab({
       await loadSheetData(token, activeSheetLink, selectedUnitId, true);
       setFeedback({
         type: 'success',
-        text: 'Kolom "Role / Jenis Pengisian" berhasil ditambahkan ke Google Spreadsheet!',
+        text: 'Kolom status santri berhasil ditambahkan ke Google Sheet.',
       });
     } catch (err) {
       if (isSheetsAuthError(err)) {
@@ -570,8 +771,8 @@ export function SantriSheetTab({
         type: 'error',
         text:
           err instanceof Error
-            ? `Gagal menambahkan kolom Role: ${err.message}`
-            : 'Gagal menambahkan kolom Role ke Spreadsheet.',
+            ? `Gagal menambahkan kolom status: ${err.message}`
+            : 'Gagal menambahkan kolom status ke Google Sheet.',
       });
     } finally {
       setSavingRoles(false);
@@ -612,26 +813,29 @@ export function SantriSheetTab({
     });
   }, [rows, searchTerm, roleFilter, pendingRoles]);
 
+  const copiedActive = copiedUnitId === activeUnit.id;
+
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <section className="card-soft rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9A7428]">
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Sinkron Dua Arah Google Form &amp; Spreadsheet</span>
-          </div>
-          <h2 className="font-display text-2xl font-semibold text-[#0F3D2E]">
-            Daftar Santri &amp; Pengaturan Role (Google Sheets)
+      {/* Page Intro + Google Account Connection */}
+      <section className="card-soft rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <h2 className="font-display text-2xl font-semibold text-forest-deep">
+            Data Santri &amp; Formulir Unit
           </h2>
-          <p className="text-xs sm:text-sm text-[#5A665E] leading-relaxed">
-            Pilih unit TKQ, TPQ, atau TQA untuk melihat data langsung dari
-            Spreadsheet hasil Google Form. Pengurus dapat mengubah Role santri (
-            <em>
-              Daftar Santri Baru, Pendataan Santri Lama, Santri Aktif, Alumni,
-              Tidak Aktif
-            </em>
-            ) dari tabel ini dan langsung tersimpan ke Google Sheets.
+          <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
+            Pilih unit <strong>TKQ</strong>, <strong>TPQ</strong>, atau{' '}
+            <strong>TQA</strong> di bawah untuk melihat data santri, mengatur
+            formulir pendaftaran, atau menyambungkan Google Sheet.{' '}
+            {onGoToHelp && (
+              <button
+                type="button"
+                onClick={onGoToHelp}
+                className="font-semibold text-forest hover:underline cursor-pointer"
+              >
+                Lihat panduan (?)
+              </button>
+            )}
           </p>
         </div>
 
@@ -641,29 +845,18 @@ export function SantriSheetTab({
               type="button"
               disabled={connectingWorkspace}
               onClick={ensureWorkspaceToken}
-              className="inline-flex items-center gap-2 px-5 py-3 bg-[#14532D] text-white text-xs font-semibold rounded-full hover:bg-[#0F3D2E] disabled:opacity-60 cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Link2 className="w-4 h-4 text-[#E3C178]" />
+              <Link2 className="w-4 h-4 text-gold-light" />
               {connectingWorkspace
                 ? 'Menghubungkan Google...'
-                : 'Hubungkan Google Sheets'}
+                : 'Hubungkan Akun Google'}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#EFF4F0] text-[#14532D] text-xs font-semibold rounded-full">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Google Sheets Terhubung
-            </span>
-          )}
-          {activeSheetLink?.spreadsheetUrl && (
-            <a
-              href={activeSheetLink.spreadsheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-[#E2DFD7] text-[#0F3D2E] text-xs font-semibold rounded-full hover:bg-[#FAF7F2]"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Buka Google Sheet
-            </a>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Akun Google terhubung</span>
+            </div>
           )}
         </div>
       </section>
@@ -672,7 +865,18 @@ export function SantriSheetTab({
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {units.map((u) => {
           const isSelected = u.id === selectedUnitId;
-          const sheetCfg = unitSheets[u.id];
+          const hasForm = Boolean(u.gform_url.trim());
+          const hasSheet = Boolean(unitSheets[u.id]?.spreadsheetId);
+          const allReady = hasForm && hasSheet;
+
+          const statusSummary = allReady
+            ? 'Formulir & Sheet siap'
+            : hasForm
+              ? 'Formulir siap · Sheet belum tersambung'
+              : hasSheet
+                ? 'Sheet siap · Formulir belum dibuat'
+                : 'Belum disiapkan';
+
           return (
             <button
               key={u.id}
@@ -680,30 +884,30 @@ export function SantriSheetTab({
               onClick={() => setSelectedUnitId(u.id)}
               className={`rounded-3xl p-5 text-left transition-all cursor-pointer border ${
                 isSelected
-                  ? 'bg-[#0F3D2E] text-white border-[#0F3D2E] shadow-md'
-                  : 'bg-white text-[#1F2924] border-[#E2DFD7]/80 hover:border-[#14532D]/40'
+                  ? 'bg-forest-deep text-white border-forest-deep shadow-md'
+                  : 'bg-white text-ink border-border-hair/80 hover:border-forest/40'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span
-                  className={`text-xs font-semibold uppercase tracking-wider ${
-                    isSelected ? 'text-[#E3C178]' : 'text-[#9A7428]'
+                  className={`font-semibold ${
+                    isSelected ? 'text-gold-light' : 'text-gold-deep'
                   }`}
                 >
                   {u.id} · {u.rentang_usia}
                 </span>
                 <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
-                    sheetCfg?.spreadsheetId
+                  className={`font-semibold whitespace-nowrap ${
+                    allReady
                       ? isSelected
-                        ? 'bg-white/15 text-[#E3C178]'
-                        : 'bg-[#EFF4F0] text-[#14532D]'
+                        ? 'text-white/95'
+                        : 'text-forest'
                       : isSelected
-                        ? 'bg-white/10 text-white/80'
-                        : 'bg-stone-100 text-stone-600'
+                        ? 'text-white/75'
+                        : 'text-ink-muted'
                   }`}
                 >
-                  {sheetCfg?.spreadsheetId ? 'Sheet Terhubung' : 'Belum Terhubung'}
+                  {allReady ? 'Siap' : 'Perlu atur'}
                 </span>
               </div>
               <p className="font-display text-xl font-semibold mt-1.5">
@@ -711,14 +915,10 @@ export function SantriSheetTab({
               </p>
               <p
                 className={`text-xs mt-1 truncate ${
-                  isSelected ? 'text-white/80' : 'text-[#5A665E]'
+                  isSelected ? 'text-white/80' : 'text-ink-muted'
                 }`}
               >
-                {sheetCfg?.spreadsheetTitle
-                  ? `${sheetCfg.spreadsheetTitle} (${sheetCfg.sheetTitle})`
-                  : u.gform_url
-                    ? 'Google Form siap — hubungkan Spreadsheet-nya'
-                    : 'Belum ada form / spreadsheet'}
+                {statusSummary}
               </p>
             </button>
           );
@@ -729,9 +929,9 @@ export function SantriSheetTab({
         <div
           className={`p-4 rounded-2xl border text-xs sm:text-sm ${
             feedback.type === 'success'
-              ? 'bg-[#EFF4F0] border-[#14532D]/20 text-[#14532D]'
+              ? 'bg-subtle border-forest/20 text-forest'
               : feedback.type === 'info'
-                ? 'bg-[#F7F1E3] border-[#C59B43]/30 text-[#7B5B1A]'
+                ? 'bg-gold-soft border-gold/30 text-[#7B5B1A]'
                 : 'bg-red-50 border-red-200 text-red-800'
           }`}
         >
@@ -739,216 +939,598 @@ export function SantriSheetTab({
         </div>
       )}
 
-      {/* Spreadsheet Connection Controls for Active Unit */}
-      <section className="card-soft rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="font-display text-lg font-semibold text-[#0F3D2E]">
-              Sambungan Spreadsheet · {activeUnit?.nama}
-            </h3>
-            <p className="text-xs text-[#5A665E]">
-              Klik <strong>Deteksi dari Google Form</strong> bila Form sudah
-              ditautkan ke Sheets di tab Jawaban, atau tempel langsung URL
-              Google Spreadsheet hasil Google Form.
-            </p>
-          </div>
+      {/* Unified Form & Sheet Control Area for Active Unit */}
+      <section className="card-soft rounded-3xl p-5 sm:p-6 space-y-5">
+        {/* Everyday Clean Header when BOTH Form & Sheet are Ready */}
+        {hasActiveForm && activeSheetLink ? (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                <span className="font-semibold text-forest">
+                  Formulir &amp; Google Sheet aktif
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="truncate max-w-xs sm:max-w-md">
+                  {activeSheetLink.spreadsheetTitle} ({activeSheetLink.sheetTitle})
+                </span>
+                {activeSheetLink.lastSyncedAt && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">
+                      Update {activeSheetLink.lastSyncedAt}
+                    </span>
+                  </>
+                )}
+              </div>
+              <h3 className="font-display text-xl font-semibold text-forest-deep">
+                {activeUnit.nama}
+              </h3>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {activeUnit?.gform_id && (
-              <button
-                type="button"
-                disabled={detectingSheet || loadingSheet}
-                onClick={handleAutoDetectFromForm}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#14532D] text-white text-xs font-semibold rounded-full hover:bg-[#0F3D2E] disabled:opacity-60 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#E3C178]" />
-                {detectingSheet
-                  ? 'Mendeteksi...'
-                  : 'Deteksi Otomatis dari Form'}
-              </button>
-            )}
-            {activeUnit?.gform_edit_url && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {accessToken ? (
+                <button
+                  type="button"
+                  disabled={loadingSheet}
+                  onClick={() =>
+                    loadSheetData(accessToken, activeSheetLink, selectedUnitId, true)
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${loadingSheet ? 'animate-spin' : ''}`}
+                  />
+                  Muat Ulang Data
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={connectingWorkspace}
+                  onClick={ensureWorkspaceToken}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-gold-light" />
+                  Tampilkan Data Santri
+                </button>
+              )}
+
               <a
-                href={activeUnit.gform_edit_url}
+                href={activeSheetLink.spreadsheetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] text-[#14532D] text-xs font-semibold rounded-full hover:bg-[#EFF4F0]"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-canvas border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Editor Form {activeUnit.id}
+                Lihat Google Sheet
               </a>
-            )}
-            {!activeUnit?.gform_url && (
+
+              <a
+                href={activeUnit.gform_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-canvas border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Buka Formulir
+              </a>
+
               <button
                 type="button"
-                onClick={onGoToFormsSetup}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#F7F1E3] text-[#9A7428] text-xs font-semibold rounded-full hover:bg-[#efe4cc] cursor-pointer"
+                aria-expanded={showAdvancedSettings}
+                onClick={() => setShowAdvancedSettings((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-full border transition-colors cursor-pointer whitespace-nowrap ${
+                  showAdvancedSettings
+                    ? 'bg-subtle border-forest/30 text-forest-deep'
+                    : 'bg-white border-border-hair text-ink-muted hover:text-forest-deep hover:bg-canvas'
+                }`}
               >
-                Buat Form {activeUnit?.id} Dulu
+                <Settings2 className="w-3.5 h-3.5" />
+                Opsi Lanjutan
+                {showAdvancedSettings ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
               </button>
-            )}
-          </div>
-        </div>
-
-        <form
-          onSubmit={handleConnectManualSheet}
-          className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
-        >
-          <input
-            type="text"
-            value={manualSheetInput}
-            onChange={(e) => setManualSheetInput(e.target.value)}
-            placeholder="Tempel link Google Spreadsheet hasil Google Form (https://docs.google.com/spreadsheets/d/...)"
-            className="flex-1 px-4 py-2.5 text-xs font-mono bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl focus:outline-none focus:border-[#14532D]"
-          />
-          <button
-            type="submit"
-            disabled={detectingSheet || loadingSheet}
-            className="px-5 py-2.5 bg-[#0F3D2E] text-white text-xs font-semibold rounded-2xl hover:bg-[#14532D] disabled:opacity-60 cursor-pointer whitespace-nowrap"
-          >
-            Hubungkan Spreadsheet
-          </button>
-          {activeSheetLink?.spreadsheetId && accessToken && (
-            <button
-              type="button"
-              disabled={loadingSheet}
-              onClick={() =>
-                loadSheetData(accessToken, activeSheetLink, selectedUnitId, true)
-              }
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#EFF4F0] text-[#14532D] text-xs font-semibold rounded-2xl hover:bg-[#e1ece4] disabled:opacity-60 cursor-pointer whitespace-nowrap"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${loadingSheet ? 'animate-spin' : ''}`}
-              />
-              Muat Ulang
-            </button>
-          )}
-        </form>
-
-        {activeSheetLink?.spreadsheetId && availableTabs.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2DFD7]/70 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[#5A665E]">Tab Sheet Aktif:</span>
-              <select
-                value={activeSheetLink.sheetTitle}
-                onChange={(e) => handleSwitchSheetTab(e.target.value)}
-                className="px-3 py-1.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-xl font-medium text-[#1F2924]"
-              >
-                {availableTabs.map((tab) => (
-                  <option key={tab.sheetId} value={tab.title}>
-                    {tab.title}
-                  </option>
-                ))}
-              </select>
             </div>
-            {activeSheetLink.lastSyncedAt && (
-              <span className="text-[#5A665E]">
-                Sinkron terakhir pukul {activeSheetLink.lastSyncedAt}
-              </span>
+          </div>
+        ) : (
+          /* Guided Step-by-Step Setup when Form OR Sheet is not yet ready */
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-hair/70">
+              <div>
+                <h3 className="font-display text-xl font-semibold text-forest-deep">
+                  Siapkan {activeUnit.nama}
+                </h3>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Ikuti 2 langkah singkat di bawah agar pendaftaran dan daftar
+                  santri unit ini siap dipakai.
+                </p>
+              </div>
+              {hasActiveForm && (
+                <button
+                  type="button"
+                  aria-expanded={showAdvancedSettings}
+                  onClick={() => setShowAdvancedSettings((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-full border border-border-hair bg-white text-ink-muted hover:text-forest-deep cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                >
+                  <Settings2 className="w-3.5 h-3.5" />
+                  Opsi Lanjutan
+                  {showAdvancedSettings ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Step 1: Google Form Setup */}
+            {!hasActiveForm ? (
+              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-gold-deep">
+                      Langkah 1 · Formulir Pendaftaran
+                    </p>
+                    <h4 className="font-display text-lg font-semibold text-forest-deep">
+                      Buat Google Form {activeUnit.nama}
+                    </h4>
+                    <p className="text-xs text-ink-muted max-w-xl leading-relaxed">
+                      Aplikasi akan membuatkan Google Form resmi beserta daftar
+                      pertanyaan lengkap dan langsung menayangkannya di website.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={creatingForm || connectingWorkspace}
+                      onClick={() => handleRequestCreateForm(activeUnit.id)}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-gold-light" />
+                      {creatingForm
+                        ? creatingStatusText || 'Membuat...'
+                        : `Buat Form ${activeUnit.id} (1 Klik)`}
+                    </button>
+
+                    {!anyUnitHasForm && (
+                      <button
+                        type="button"
+                        disabled={creatingForm || connectingWorkspace}
+                        onClick={() => handleRequestCreateForm('ALL')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-forest/25 text-forest text-xs font-semibold rounded-full hover:bg-subtle disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5" />
+                        Buat Semua 3 Form Sekaligus
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-border-hair/70">
+                  {!showManualFormInput ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowManualFormInput(true)}
+                      className="text-xs font-medium text-ink-muted hover:text-forest cursor-pointer"
+                    >
+                      Sudah punya Google Form sendiri? Klik untuk tempel link manual →
+                    </button>
+                  ) : (
+                    <form
+                      onSubmit={handleSaveUnitFormUrl}
+                      className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center pt-1"
+                    >
+                      <input
+                        type="url"
+                        value={manualFormInput}
+                        onChange={(e) => setManualFormInput(e.target.value)}
+                        placeholder={`Tempel link Google Form ${activeUnit.id} (https://docs.google.com/forms/d/...)`}
+                        className="flex-1 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingFormUrl}
+                        className="px-4 py-2 bg-forest-deep text-white text-xs font-semibold rounded-2xl hover:bg-forest disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        {savingFormUrl ? 'Menyimpan...' : 'Pasang Link Form'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="px-4 py-3 rounded-2xl bg-subtle/60 border border-forest/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="inline-flex items-center gap-2 font-semibold text-forest">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Langkah 1 selesai · Formulir {activeUnit.nama} sudah tayang</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={activeUnit.gform_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Buka Formulir
+                  </a>
+                  {activeUnit.gform_edit_url && (
+                    <a
+                      href={activeUnit.gform_edit_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Buka Editor Form
+                    </a>
+                  )}
+                </div>
+              </div>
             )}
+
+            {/* Step 2: Connect Spreadsheet */}
+            {!hasActiveSheet ? (
+              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-gold-deep">
+                      Langkah 2 · Sambungkan Google Sheet
+                    </p>
+                    <h4 className="font-display text-lg font-semibold text-forest-deep">
+                      Hubungkan Tabel Data Santri {activeUnit.nama}
+                    </h4>
+                    <p className="text-xs text-ink-muted max-w-2xl leading-relaxed">
+                      Jika belum pernah dibuat: buka <strong>Editor Form</strong>{' '}
+                      unit ini → klik tab <strong>Jawaban</strong> → pilih{' '}
+                      <strong>Link ke Spreadsheet</strong>. Setelah itu klik
+                      tombol sambungkan di sebelah kanan.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!accessToken ? (
+                      <button
+                        type="button"
+                        disabled={connectingWorkspace}
+                        onClick={ensureWorkspaceToken}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        <Link2 className="w-3.5 h-3.5 text-gold-light" />
+                        {connectingWorkspace
+                          ? 'Menghubungkan...'
+                          : 'Hubungkan Akun Google'}
+                      </button>
+                    ) : activeUnit.gform_id ? (
+                      <button
+                        type="button"
+                        disabled={detectingSheet || loadingSheet}
+                        onClick={handleAutoDetectFromForm}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-gold-light" />
+                        {detectingSheet
+                          ? 'Mencari Sheet...'
+                          : 'Deteksi Otomatis dari Form'}
+                      </button>
+                    ) : null}
+
+                    {activeUnit.gform_edit_url && (
+                      <a
+                        href={activeUnit.gform_edit_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Buka Editor Form
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleConnectManualSheet}
+                  className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center pt-2 border-t border-border-hair/70"
+                >
+                  <input
+                    type="text"
+                    value={manualSheetInput}
+                    onChange={(e) => setManualSheetInput(e.target.value)}
+                    placeholder="Atau tempel langsung link Google Sheet unit ini (https://docs.google.com/spreadsheets/d/...)"
+                    className="flex-1 px-4 py-2 text-xs font-mono bg-white border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
+                  />
+                  <button
+                    type="submit"
+                    disabled={detectingSheet || loadingSheet}
+                    className="px-5 py-2 bg-forest-deep text-white text-xs font-semibold rounded-2xl hover:bg-forest disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  >
+                    Sambungkan Sheet
+                  </button>
+                </form>
+              </div>
+            ) : activeSheetLink ? (
+              <div className="px-4 py-3 rounded-2xl bg-subtle/60 border border-forest/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="inline-flex items-center gap-2 font-semibold text-forest">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    Langkah 2 selesai · Terhubung ke {activeSheetLink.spreadsheetTitle}
+                  </span>
+                </div>
+                <a
+                  href={activeSheetLink.spreadsheetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-border-hair text-forest-deep font-semibold rounded-full hover:bg-canvas whitespace-nowrap"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Lihat Google Sheet
+                </a>
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* Collapsible Advanced Panel: Edit Links, Tabs & Hidden "Buat Form Baru" */}
+        {showAdvancedSettings && (
+          <div className="pt-5 border-t border-border-hair/80 space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Advanced A: Google Form Link & Replace */}
+              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-display text-base font-semibold text-forest-deep">
+                      Pengaturan Formulir {activeUnit.nama}
+                    </h4>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Ubah link formulir, buka editor pertanyaan, atau salin link
+                      untuk dibagikan ke wali santri.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveUnitFormUrl} className="space-y-2.5">
+                  <label className="block text-[11px] font-medium text-ink-muted">
+                    Link Publik Google Form {activeUnit.id}
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={manualFormInput}
+                      onChange={(e) => setManualFormInput(e.target.value)}
+                      placeholder={`https://docs.google.com/forms/d/...`}
+                      className="flex-1 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingFormUrl}
+                      className="px-4 py-2 bg-forest text-white text-xs font-semibold rounded-xl hover:bg-forest-deep disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      {savingFormUrl ? 'Menyimpan...' : 'Simpan Link'}
+                    </button>
+                  </div>
+                </form>
+
+                {hasActiveForm && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {activeUnit.gform_edit_url && (
+                      <a
+                        href={activeUnit.gform_edit_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle whitespace-nowrap"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Buka Editor Form
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyUnitUrl(activeUnit.id, activeUnit.gform_url)
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-ink text-xs font-semibold rounded-full hover:bg-subtle cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedActive ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-forest" />
+                          Link Tersalin
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Salin Link Form
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {/* Guarded Replace/Create Form Action — safely tucked away */}
+                <div className="pt-3 border-t border-border-hair/70 space-y-2.5">
+                  <p className="text-[11px] text-ink-muted leading-relaxed">
+                    <strong>Ganti dengan Formulir Baru:</strong> Gunakan hanya
+                    jika Anda memang ingin membuat Google Form baru dan mengganti
+                    tautan formulir lama.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={creatingForm || connectingWorkspace}
+                      onClick={() => handleRequestCreateForm(activeUnit.id)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gold/50 text-gold-deep text-xs font-semibold rounded-full hover:bg-gold-soft disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {creatingForm
+                        ? creatingStatusText || 'Membuat...'
+                        : `Buat Form ${activeUnit.id} Baru`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={creatingForm || connectingWorkspace}
+                      onClick={() => handleRequestCreateForm('ALL')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border-hair text-ink-muted text-xs font-semibold rounded-full hover:bg-white hover:text-ink disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      Buat Ulang Semua 3 Form
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Advanced B: Google Sheet Link & Tab */}
+              <div className="p-5 rounded-2xl bg-canvas border border-border-hair/80 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-display text-base font-semibold text-forest-deep">
+                      Sambungan Google Sheet {activeUnit.nama}
+                    </h4>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Ganti file Google Sheet atau pilih tab halaman di dalamnya.
+                    </p>
+                  </div>
+                  {activeUnit.gform_id && (
+                    <button
+                      type="button"
+                      disabled={detectingSheet || loadingSheet}
+                      onClick={handleAutoDetectFromForm}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-subtle text-forest text-xs font-semibold rounded-full hover:bg-[#dfece2] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {detectingSheet ? 'Mendeteksi...' : 'Deteksi dari Form'}
+                    </button>
+                  )}
+                </div>
+
+                <form onSubmit={handleConnectManualSheet} className="space-y-2.5">
+                  <label className="block text-[11px] font-medium text-ink-muted">
+                    Link Google Sheet {activeUnit.id}
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={manualSheetInput}
+                      onChange={(e) => setManualSheetInput(e.target.value)}
+                      placeholder="https://docs.google.com/spreadsheets/d/..."
+                      className="flex-1 px-3.5 py-2 bg-white border border-border-hair rounded-xl font-mono text-xs focus:outline-none focus:border-forest"
+                    />
+                    <button
+                      type="submit"
+                      disabled={detectingSheet || loadingSheet}
+                      className="px-4 py-2 bg-forest-deep text-white text-xs font-semibold rounded-xl hover:bg-forest disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    >
+                      Simpan Sheet
+                    </button>
+                  </div>
+                </form>
+
+                {activeSheetLink && availableTabs.length > 0 && (
+                  <div className="pt-2 border-t border-border-hair/70 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-ink-muted">Tab yang dibaca:</span>
+                    <select
+                      value={activeSheetLink.sheetTitle}
+                      onChange={(e) => handleSwitchSheetTab(e.target.value)}
+                      className="px-3 py-1.5 bg-white border border-border-hair rounded-xl font-medium text-ink"
+                    >
+                      {availableTabs.map((tab) => (
+                        <option key={tab.sheetId} value={tab.title}>
+                          {tab.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </section>
 
-      {/* Main Santri List & Role Manager */}
+      {/* Main Santri List & Status Manager */}
       {!accessToken ? (
-        <div className="card-soft rounded-3xl p-10 text-center space-y-4">
-          <FileSpreadsheet className="w-10 h-10 text-[#14532D] mx-auto" />
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-display text-xl font-semibold text-[#0F3D2E]">
-              Hubungkan Google Sheets untuk Melihat Daftar Santri
-            </h3>
-            <p className="text-xs sm:text-sm text-[#5A665E] leading-relaxed">
-              Karena data santri tersimpan langsung di Google Spreadsheet akun
-              Anda, silakan klik tombol di bawah untuk memberi izin akses
-              Google Sheets pada sesi ini.
-            </p>
+        hasActiveSheet ? (
+          <div className="card-soft rounded-3xl p-8 sm:p-10 text-center space-y-4">
+            <FileSpreadsheet className="w-9 h-9 text-forest mx-auto" />
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="font-display text-xl font-semibold text-forest-deep">
+                Tampilkan Daftar Santri {activeUnit.nama}
+              </h3>
+              <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
+                Klik tombol di bawah untuk mengizinkan akses baca data dari
+                Google Sheet unit ini.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={connectingWorkspace}
+              onClick={ensureWorkspaceToken}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-forest text-white text-xs sm:text-sm font-semibold rounded-full hover:bg-forest-deep cursor-pointer"
+            >
+              <Link2 className="w-4 h-4 text-gold-light" />
+              {connectingWorkspace
+                ? 'Menghubungkan Google...'
+                : 'Hubungkan Akun Google'}
+            </button>
           </div>
-          <button
-            type="button"
-            disabled={connectingWorkspace}
-            onClick={ensureWorkspaceToken}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#14532D] text-white text-xs sm:text-sm font-semibold rounded-full hover:bg-[#0F3D2E] cursor-pointer"
-          >
-            <Link2 className="w-4 h-4 text-[#E3C178]" />
-            {connectingWorkspace
-              ? 'Menghubungkan Google...'
-              : 'Hubungkan Google Sheets Sekarang'}
-          </button>
-        </div>
-      ) : !activeSheetLink?.spreadsheetId ? (
-        <div className="card-soft rounded-3xl p-10 text-center space-y-3">
-          <Users className="w-9 h-9 text-[#C59B43] mx-auto" />
-          <p className="font-display text-lg font-semibold text-[#0F3D2E]">
-            Spreadsheet Unit {activeUnit?.nama} Belum Dihubungkan
-          </p>
-          <p className="text-xs sm:text-sm text-[#5A665E] max-w-lg mx-auto leading-relaxed">
-            Pastikan Anda sudah mengklik{' '}
-            <strong>Jawaban → Link ke Spreadsheet</strong> di Editor Google Form{' '}
-            {activeUnit?.id}, lalu klik{' '}
-            <strong>Deteksi Otomatis dari Form</strong> atau tempelkan link
-            Google Spreadsheet di kotak di atas.
-          </p>
-        </div>
-      ) : loadingSheet ? (
+        ) : null
+      ) : !hasActiveSheet ? null : loadingSheet ? (
         <div className="card-soft rounded-3xl p-12 text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-[#14532D] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-[#5A665E]">
-            Mengambil daftar santri dari Google Spreadsheet...
+          <div className="w-8 h-8 border-2 border-forest border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-ink-muted">
+            Memuat daftar santri dari Google Sheet...
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Missing Role Column Helper */}
+          {/* Missing Status/Role Column Helper */}
           {headers.length > 0 && roleColumnIndex === -1 && (
-            <div className="p-4 sm:p-5 rounded-3xl bg-[#F7F1E3] border border-[#C59B43]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-3xl bg-gold-soft border border-gold/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#0F3D2E]">
-                  Kolom Role belum ditemukan di Spreadsheet ini
+                <p className="text-sm font-semibold text-forest-deep">
+                  Kolom Status Santri belum ada di Google Sheet ini
                 </p>
-                <p className="text-xs text-[#5A665E]">
-                  Klik tombol di samping untuk menambahkan kolom{' '}
-                  <strong>Role / Jenis Pengisian</strong> otomatis di baris
-                  pertama Google Spreadsheet agar Role santri bisa diubah dari
-                  tabel ini.
+                <p className="text-xs text-ink-muted">
+                  Tambahkan kolom status otomatis agar pengurus bisa menandai
+                  Santri Aktif, Santri Baru, atau Alumni langsung dari tabel.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConfirmAddRoleCol(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#14532D] text-white text-xs font-semibold rounded-full hover:bg-[#0F3D2E] shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Tambahkan Kolom Role
+                Tambahkan Kolom Status
               </button>
             </div>
           )}
 
           {/* Pending Role Changes Action Bar */}
           {pendingUpdatesList.length > 0 && (
-            <div className="sticky top-4 z-20 p-4 rounded-2xl bg-[#0F3D2E] text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="sticky top-4 z-20 p-4 rounded-2xl bg-forest-deep text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-xs sm:text-sm">
-                <strong className="text-[#E3C178]">
-                  {pendingUpdatesList.length} perubahan Role
+                <strong className="text-gold-light">
+                  {pendingUpdatesList.length} perubahan status
                 </strong>{' '}
-                siap disimpan kembali ke Google Spreadsheet (
-                {activeSheetLink.spreadsheetTitle}).
+                siap disimpan ke Google Sheet ({activeSheetLink?.spreadsheetTitle}).
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPendingRoles({})}
-                  className="px-4 py-2 text-xs font-semibold bg-white/10 text-white rounded-full hover:bg-white/20 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold bg-white/10 text-white rounded-full hover:bg-white/20 cursor-pointer whitespace-nowrap"
                 >
                   Batalkan
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowConfirmSaveRoles(true)}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-[#C59B43] text-[#0F3D2E] rounded-full hover:bg-[#d6ae58] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-gold text-forest-deep rounded-full hover:bg-gold-hover cursor-pointer whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  Simpan Role ke Spreadsheet
+                  Simpan ke Google Sheet
                 </button>
               </div>
             </div>
@@ -958,27 +1540,24 @@ export function SantriSheetTab({
           <div className="card-soft rounded-3xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-[#5A665E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Cari nama santri, orang tua/wali, WA, atau alamat..."
-                  className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl focus:outline-none focus:border-[#14532D]"
+                  placeholder="Cari nama santri, orang tua, nomor WA, atau alamat..."
+                  className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-canvas border border-border-hair rounded-2xl focus:outline-none focus:border-forest"
                 />
               </div>
 
-              <p className="text-xs text-[#5A665E] tabular-nums">
+              <p className="text-xs text-ink-muted tabular-nums">
                 Menampilkan <strong>{filteredRows.length}</strong> dari{' '}
-                <strong>{rows.length}</strong> baris data santri
+                <strong>{rows.length}</strong> santri
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                'Semua',
-                ...SANTRI_ROLE_OPTIONS,
-              ].map((roleOpt) => {
+              {['Semua', ...SANTRI_ROLE_OPTIONS].map((roleOpt) => {
                 const count = roleCounts[roleOpt] || 0;
                 const active = roleFilter === roleOpt;
                 return (
@@ -986,10 +1565,10 @@ export function SantriSheetTab({
                     key={roleOpt}
                     type="button"
                     onClick={() => setRoleFilter(roleOpt)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-all cursor-pointer tabular-nums ${
                       active
-                        ? 'bg-[#14532D] text-white font-semibold'
-                        : 'bg-[#FAF7F2] text-[#5A665E] hover:bg-[#EFF4F0] hover:text-[#1F2924]'
+                        ? 'bg-forest text-white font-semibold'
+                        : 'bg-canvas text-ink-muted hover:bg-subtle hover:text-ink'
                     }`}
                   >
                     {roleOpt} ({count})
@@ -1002,16 +1581,16 @@ export function SantriSheetTab({
           {/* Santri Table List */}
           {filteredRows.length === 0 ? (
             <div className="card-soft rounded-3xl p-10 text-center space-y-2">
-              <Users className="w-8 h-8 text-[#14532D] mx-auto" />
-              <p className="text-sm font-semibold text-[#1F2924]">
+              <Users className="w-8 h-8 text-forest mx-auto" />
+              <p className="text-sm font-semibold text-ink">
                 {rows.length === 0
-                  ? 'Belum ada data pengisi Google Form di tab sheet ini'
-                  : 'Tidak ada data santri yang cocok dengan pencarian/filter'}
+                  ? 'Belum ada data santri di Google Sheet ini'
+                  : 'Tidak ada data santri yang cocok dengan pencarian'}
               </p>
-              <p className="text-xs text-[#5A665E]">
+              <p className="text-xs text-ink-muted">
                 {rows.length === 0
-                  ? 'Data otomatis muncul di sini begitu ada wali santri yang mengisi Google Form.'
-                  : 'Coba ubah filter Role atau kata kunci pencarian.'}
+                  ? 'Data otomatis masuk saat wali santri mengisi formulir.'
+                  : 'Coba pilih filter status Semua atau ubah kata kunci pencarian.'}
               </p>
             </div>
           ) : (
@@ -1019,17 +1598,17 @@ export function SantriSheetTab({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#FAF7F2] border-b border-[#E2DFD7]/80 text-[11px] font-semibold uppercase tracking-wider text-[#5A665E]">
-                      <th className="py-3.5 px-4">Baris</th>
-                      <th className="py-3.5 px-4">Santri / Wati</th>
-                      <th className="py-3.5 px-4">Orang Tua / Wali &amp; WA</th>
+                    <tr className="bg-canvas border-b border-border-hair/80 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      <th className="py-3.5 px-4">No</th>
+                      <th className="py-3.5 px-4">Nama Santri / Wati</th>
+                      <th className="py-3.5 px-4">Orang Tua &amp; WhatsApp</th>
                       <th className="py-3.5 px-4">Program / Bacaan</th>
-                      <th className="py-3.5 px-4">Berkas Foto</th>
-                      <th className="py-3.5 px-4">Role Santri (Spreadsheet)</th>
+                      <th className="py-3.5 px-4">Berkas</th>
+                      <th className="py-3.5 px-4">Status Santri</th>
                       <th className="py-3.5 px-4 text-right">Detail</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2DFD7]/60 text-xs sm:text-sm">
+                  <tbody className="divide-y divide-border-hair/60 text-xs sm:text-sm">
                     {filteredRows.map((row) => {
                       const stagedRole = pendingRoles[row.rowNumber];
                       const effectiveRole = stagedRole ?? row.role;
@@ -1048,39 +1627,39 @@ export function SantriSheetTab({
                           key={row.rowNumber}
                           className={
                             isEdited
-                              ? 'bg-[#F7F1E3]/65'
-                              : 'hover:bg-[#FAF7F2]/70 transition-colors'
+                              ? 'bg-gold-soft/65'
+                              : 'hover:bg-canvas/70 transition-colors'
                           }
                         >
                           <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                            <p className="font-mono text-xs font-semibold text-[#0F3D2E]">
+                            <p className="font-mono text-xs font-semibold text-forest-deep tabular-nums">
                               #{row.rowNumber}
                             </p>
                             {row.timestamp && (
-                              <p className="text-[11px] text-[#5A665E] mt-0.5">
+                              <p className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
                                 {row.timestamp.split(' ')[0]}
                               </p>
                             )}
                           </td>
 
                           <td className="py-3.5 px-4 align-top max-w-[220px]">
-                            <p className="font-semibold text-[#1F2924]">
+                            <p className="font-semibold text-ink">
                               {row.namaSantri}
                             </p>
-                            <p className="text-xs text-[#5A665E] mt-0.5">
+                            <p className="text-xs text-ink-muted mt-0.5">
                               {[row.jenisKelamin, row.ttl]
                                 .filter(Boolean)
                                 .join(' · ') || '—'}
                             </p>
                             {row.alamat && (
-                              <p className="text-[11px] text-[#5A665E] line-clamp-1 mt-0.5">
+                              <p className="text-[11px] text-ink-muted line-clamp-1 mt-0.5">
                                 {row.alamat}
                               </p>
                             )}
                           </td>
 
                           <td className="py-3.5 px-4 align-top max-w-[210px]">
-                            <p className="text-xs font-medium text-[#1F2924] line-clamp-2">
+                            <p className="text-xs font-medium text-ink line-clamp-2">
                               {row.namaOrangTua}
                             </p>
                             {row.noWa && (
@@ -1091,7 +1670,7 @@ export function SantriSheetTab({
                                 )}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-mono text-[#14532D] hover:underline mt-1"
+                                className="inline-flex items-center gap-1 text-xs font-mono text-forest hover:underline mt-1"
                               >
                                 <MessageCircle className="w-3 h-3" />
                                 {row.noWa}
@@ -1100,11 +1679,11 @@ export function SantriSheetTab({
                           </td>
 
                           <td className="py-3.5 px-4 align-top max-w-[190px]">
-                            <p className="text-xs font-medium text-[#1F2924]">
+                            <p className="text-xs font-medium text-ink">
                               {row.program || '—'}
                             </p>
                             {row.kemampuan && (
-                              <p className="text-[11px] text-[#5A665E] mt-0.5">
+                              <p className="text-[11px] text-ink-muted mt-0.5">
                                 {row.kemampuan}
                               </p>
                             )}
@@ -1115,13 +1694,13 @@ export function SantriSheetTab({
                               <button
                                 type="button"
                                 onClick={() => setDetailRow(row)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF4F0] text-[#14532D] text-xs font-semibold hover:bg-[#14532D] hover:text-white transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-subtle text-forest text-xs font-semibold hover:bg-forest hover:text-white transition-colors cursor-pointer"
                               >
                                 <FileImage className="w-3.5 h-3.5" />
                                 {row.fotoUrls.length} Berkas
                               </button>
                             ) : (
-                              <span className="text-xs text-[#5A665E]">—</span>
+                              <span className="text-xs text-ink-muted">—</span>
                             )}
                           </td>
 
@@ -1137,28 +1716,28 @@ export function SantriSheetTab({
                                       e.target.value
                                     )
                                   }
-                                  aria-label={`Ubah Role untuk ${row.namaSantri}`}
-                                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#14532D]/30 cursor-pointer ${badgeStyle}`}
+                                  aria-label={`Ubah status untuk ${row.namaSantri}`}
+                                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-xl border focus:outline-none focus:ring-2 focus:ring-forest/30 cursor-pointer ${badgeStyle}`}
                                 >
                                   {selectOptions.map((opt) => (
                                     <option
                                       key={opt}
                                       value={opt}
-                                      className="bg-white text-[#1F2924]"
+                                      className="bg-white text-ink"
                                     >
                                       {opt}
                                     </option>
                                   ))}
                                 </select>
                                 {isEdited && (
-                                  <p className="text-[10px] font-semibold text-[#9A7428]">
-                                    Belum disimpan ke Sheets
+                                  <p className="text-[10px] font-semibold text-gold-deep">
+                                    Belum disimpan
                                   </p>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs text-[#5A665E]">
-                                Kolom Role belum ada
+                              <span className="text-xs text-ink-muted">
+                                Kolom belum ada
                               </span>
                             )}
                           </td>
@@ -1167,7 +1746,7 @@ export function SantriSheetTab({
                             <button
                               type="button"
                               onClick={() => setDetailRow(row)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FAF7F2] border border-[#E2DFD7] text-[#0F3D2E] text-xs font-semibold rounded-full hover:bg-[#EFF4F0] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-canvas border border-border-hair text-forest-deep text-xs font-semibold rounded-full hover:bg-subtle cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               Detail
@@ -1184,7 +1763,7 @@ export function SantriSheetTab({
         </div>
       )}
 
-      {/* Student Detail Modal (All Columns + Photo/Document Links) */}
+      {/* Student Detail Modal */}
       {detailRow && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
@@ -1196,13 +1775,12 @@ export function SantriSheetTab({
             onClick={(e) => e.stopPropagation()}
             className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E2DFD7]/70">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hair/70">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7428]">
-                  Data Spreadsheet Baris #{detailRow.rowNumber} ·{' '}
-                  {activeUnit?.nama}
+                <p className="text-xs font-semibold text-gold-deep">
+                  Data Santri Baris #{detailRow.rowNumber} · {activeUnit.nama}
                 </p>
-                <h3 className="font-display text-2xl font-semibold text-[#0F3D2E]">
+                <h3 className="font-display text-2xl font-semibold text-forest-deep">
                   {detailRow.namaSantri}
                 </h3>
               </div>
@@ -1210,15 +1788,15 @@ export function SantriSheetTab({
                 type="button"
                 aria-label="Tutup"
                 onClick={() => setDetailRow(null)}
-                className="p-2 rounded-2xl bg-[#FAF7F2] text-[#5A665E] cursor-pointer"
+                className="p-2 rounded-2xl bg-canvas text-ink-muted cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {detailRow.fotoUrls.length > 0 && (
-              <div className="p-4 rounded-2xl bg-[#EFF4F0]/80 border border-[#14532D]/15 space-y-2.5">
-                <p className="text-xs font-semibold text-[#14532D] flex items-center gap-1.5">
+              <div className="p-4 rounded-2xl bg-subtle/80 border border-forest/15 space-y-2.5">
+                <p className="text-xs font-semibold text-forest flex items-center gap-1.5">
                   <FileImage className="w-4 h-4" />
                   Lampiran Foto &amp; Berkas
                 </p>
@@ -1231,7 +1809,7 @@ export function SantriSheetTab({
                         href={f.value}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#14532D]/20 text-[#14532D] text-xs font-semibold rounded-full hover:bg-[#14532D] hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-forest/20 text-forest text-xs font-semibold rounded-full hover:bg-forest hover:text-white transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         {f.label}
@@ -1239,7 +1817,7 @@ export function SantriSheetTab({
                     ) : (
                       <span
                         key={idx}
-                        className="px-3 py-1.5 bg-white border border-[#E2DFD7] text-xs text-[#1F2924] rounded-xl"
+                        className="px-3 py-1.5 bg-white border border-border-hair text-xs text-ink rounded-xl"
                       >
                         <strong>{f.label}:</strong> {f.value}
                       </span>
@@ -1253,12 +1831,12 @@ export function SantriSheetTab({
               {detailRow.rawCells.map((cell, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#E2DFD7]/70 space-y-0.5"
+                  className="p-3 rounded-2xl bg-canvas border border-border-hair/70 space-y-0.5"
                 >
-                  <dt className="text-[11px] font-medium text-[#5A665E]">
+                  <dt className="text-[11px] font-medium text-ink-muted">
                     {cell.header}
                   </dt>
-                  <dd className="text-xs sm:text-sm font-semibold text-[#1F2924] break-words">
+                  <dd className="text-xs sm:text-sm font-semibold text-ink break-words">
                     {cell.value || '—'}
                   </dd>
                 </div>
@@ -1268,7 +1846,84 @@ export function SantriSheetTab({
         </div>
       )}
 
-      {/* Mandatory Confirmation Modal Before Updating Role Cells in Google Sheets */}
+      {/* Confirmation Modal Before Creating Google Form(s) */}
+      {confirmFormTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-gold-deep" />
+              </div>
+              <div className="space-y-2">
+                <h4 className="font-display text-lg font-semibold text-forest-deep">
+                  {confirmFormTarget === 'ALL'
+                    ? 'Buat 3 Google Form (TKQ, TPQ, TQA) Baru?'
+                    : `Buat Google Form Unit ${confirmFormTarget} Baru?`}
+                </h4>
+                <p className="text-sm text-ink-muted leading-relaxed">
+                  {confirmFormTarget === 'ALL'
+                    ? 'Aplikasi akan membuat 3 Google Form baru di akun Google Anda dan memasangkannya ke website:'
+                    : 'Aplikasi akan membuat 1 Google Form baru dan memasangkannya ke halaman Pendaftaran:'}
+                </p>
+                <ul className="text-xs text-ink space-y-1 bg-canvas rounded-2xl p-3 border border-border-hair/80">
+                  {(confirmFormTarget === 'ALL'
+                    ? (['TKQ', 'TPQ', 'TQA'] as UnitCode[])
+                    : [confirmFormTarget]
+                  ).map((code) => {
+                    const meta =
+                      units.find((u) => u.id === code) ||
+                      DEFAULT_UNIT_META[code];
+                    return (
+                      <li key={code} className="font-medium">
+                        • {meta.nama} ({meta.rentang_usia})
+                      </li>
+                    );
+                  })}
+                </ul>
+                {anyUnitHasForm && (
+                  <p className="text-xs text-red-700 leading-relaxed">
+                    Perhatian: Formulir lama pada unit tersebut akan diganti oleh
+                    link formulir yang baru ini.
+                  </p>
+                )}
+                {creatingForm && creatingStatusText && (
+                  <p className="text-xs font-semibold text-forest">
+                    {creatingStatusText}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
+              <button
+                type="button"
+                disabled={creatingForm}
+                onClick={() => {
+                  setConfirmFormTarget(null);
+                  setPendingFormToken(null);
+                }}
+                className="px-5 py-2.5 text-xs font-medium bg-white border border-border-hair rounded-full cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={creatingForm}
+                onClick={handleConfirmCreateForm}
+                className="px-5 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer"
+              >
+                {creatingForm ? 'Sedang Membuat...' : 'Ya, Buatkan Sekarang'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal Before Updating Role Cells in Google Sheets */}
       {showConfirmSaveRoles && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
@@ -1277,41 +1932,40 @@ export function SantriSheetTab({
         >
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#EFF4F0] text-[#14532D] flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-[#9A7428]" />
+              <div className="w-11 h-11 rounded-2xl bg-subtle text-forest flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-gold-deep" />
               </div>
               <div className="space-y-2 flex-1">
-                <h4 className="font-display text-lg font-semibold text-[#0F3D2E]">
-                  Simpan Perubahan Role ke Google Spreadsheet?
+                <h4 className="font-display text-lg font-semibold text-forest-deep">
+                  Simpan Perubahan Status Santri ke Google Sheet?
                 </h4>
-                <p className="text-xs sm:text-sm text-[#5A665E] leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
                   Aplikasi akan memperbarui{' '}
-                  <strong>{pendingUpdatesList.length} baris</strong> pada
-                  Spreadsheet{' '}
-                  <strong className="text-[#1F2924]">
+                  <strong>{pendingUpdatesList.length} baris</strong> pada{' '}
+                  <strong className="text-ink">
                     {activeSheetLink?.spreadsheetTitle}
                   </strong>{' '}
                   (tab <strong>{activeSheetLink?.sheetTitle}</strong>):
                 </p>
 
-                <ul className="max-h-44 overflow-y-auto space-y-1.5 bg-[#FAF7F2] rounded-2xl p-3 border border-[#E2DFD7] text-xs">
+                <ul className="max-h-44 overflow-y-auto space-y-1.5 bg-canvas rounded-2xl p-3 border border-border-hair text-xs">
                   {pendingUpdatesList.map((u) => (
-                    <li key={u.rowNumber} className="text-[#1F2924]">
+                    <li key={u.rowNumber} className="text-ink">
                       • Baris #{u.rowNumber} <strong>{u.namaSantri}</strong>:{' '}
-                      <span className="text-[#5A665E]">{u.oldRole}</span> →{' '}
-                      <strong className="text-[#14532D]">{u.newRole}</strong>
+                      <span className="text-ink-muted">{u.oldRole}</span> →{' '}
+                      <strong className="text-forest">{u.newRole}</strong>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E2DFD7]/70">
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
               <button
                 type="button"
                 disabled={savingRoles}
                 onClick={() => setShowConfirmSaveRoles(false)}
-                className="px-5 py-2.5 text-xs font-medium bg-white border border-[#E2DFD7] rounded-full cursor-pointer"
+                className="px-5 py-2.5 text-xs font-medium bg-white border border-border-hair rounded-full cursor-pointer"
               >
                 Batal
               </button>
@@ -1319,17 +1973,17 @@ export function SantriSheetTab({
                 type="button"
                 disabled={savingRoles}
                 onClick={handleConfirmSaveRoles}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-[#14532D] text-white rounded-full hover:bg-[#0F3D2E] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                {savingRoles ? 'Menyimpan...' : 'Ya, Simpan ke Spreadsheet'}
+                {savingRoles ? 'Menyimpan...' : 'Ya, Simpan ke Google Sheet'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Mandatory Confirmation Modal Before Appending Role Column Header */}
+      {/* Confirmation Modal Before Appending Role Column Header */}
       {showConfirmAddRoleCol && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
@@ -1338,29 +1992,27 @@ export function SantriSheetTab({
         >
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#F7F1E3] text-[#9A7428] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-gold-soft text-gold-deep flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="space-y-1.5">
-                <h4 className="font-display text-lg font-semibold text-[#0F3D2E]">
-                  Tambahkan Kolom Role ke Spreadsheet?
+                <h4 className="font-display text-lg font-semibold text-forest-deep">
+                  Tambahkan Kolom Status ke Google Sheet?
                 </h4>
-                <p className="text-xs sm:text-sm text-[#5A665E] leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
                   Aplikasi akan menambahkan header{' '}
                   <strong>&ldquo;Role / Jenis Pengisian&rdquo;</strong> pada
-                  baris pertama di tab{' '}
-                  <strong>{activeSheetLink?.sheetTitle}</strong> pada Google
-                  Spreadsheet Anda.
+                  baris pertama tab <strong>{activeSheetLink?.sheetTitle}</strong>.
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E2DFD7]/70">
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-border-hair/70">
               <button
                 type="button"
                 disabled={savingRoles}
                 onClick={() => setShowConfirmAddRoleCol(false)}
-                className="px-5 py-2.5 text-xs font-medium bg-white border border-[#E2DFD7] rounded-full cursor-pointer"
+                className="px-5 py-2.5 text-xs font-medium bg-white border border-border-hair rounded-full cursor-pointer"
               >
                 Batal
               </button>
@@ -1368,7 +2020,7 @@ export function SantriSheetTab({
                 type="button"
                 disabled={savingRoles}
                 onClick={handleConfirmAddRoleColumn}
-                className="px-5 py-2.5 text-xs font-semibold bg-[#14532D] text-white rounded-full hover:bg-[#0F3D2E] disabled:opacity-60 cursor-pointer"
+                className="px-5 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer"
               >
                 {savingRoles ? 'Menambahkan...' : 'Ya, Tambahkan Kolom'}
               </button>

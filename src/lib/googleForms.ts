@@ -241,16 +241,6 @@ export async function createUnitRegistrationForm(
       },
     },
     {
-      title: 'NIK Santri/Wati',
-      description: 'Sesuai Kartu Keluarga (16 digit).',
-      questionItem: {
-        question: {
-          required: false,
-          textQuestion: { paragraph: false },
-        },
-      },
-    },
-    {
       title: 'Tempat, Tanggal Lahir Santri/Wati',
       description: 'Contoh: Semarang, 15 Mei 2018',
       questionItem: {
@@ -509,14 +499,14 @@ export async function createUnitRegistrationForm(
       title: 'C. LAMPIRAN FOTO & BERKAS PERSYARATAN (INPUT GAMBAR)',
       description: [
         'Sesuai ketentuan PSB LPQ Al Amin Kramas: Pas Foto 3x4 (2 lembar), Foto/Fotokopi Akta Kelahiran, dan Foto/Fotokopi Kartu Keluarga (KK).',
-        'Silakan tempelkan tautan Google Drive foto/dokumen di bawah ini, atau unggah langsung bila pengurus mengaktifkan tombol "Upload file" di Google Form ini. Bagi santri lama yang sudah menyerahkan berkas fisik sebelumnya dapat mengisi "-" jika tidak ada pembaruan.',
+        'Berkas diserahkan langsung ke pengurus di kantor lembaga, atau diunggah melalui pertanyaan "Upload file" bila pengurus mengaktifkannya di Google Form ini. Jangan mengirim tautan Google Drive dengan akses publik: dokumen anak berisi data pribadi. Bagi santri lama yang sudah menyerahkan berkas fisik sebelumnya, cukup isi "-" jika tidak ada pembaruan.',
       ].join('\n'),
       textItem: {},
     },
     {
       title: 'Input Gambar 1: Pas Foto Santri 3x4',
       description:
-        'Tempel link gambar Google Drive (pastikan izin akses dibuka) atau unggah file foto 3x4. (Catatan Pengurus: di Editor Google Form Anda bisa mengganti tipe pertanyaan ini menjadi "Upload file").',
+        'Serahkan pas foto 3x4 langsung ke pengurus, atau unggah melalui pertanyaan "Upload file" bila diaktifkan. (Catatan Pengurus: di Editor Google Form Anda bisa mengganti tipe pertanyaan ini menjadi "Upload file"; hindari meminta tautan Drive publik).',
       questionItem: {
         question: {
           required: false,
@@ -527,7 +517,7 @@ export async function createUnitRegistrationForm(
     {
       title: 'Input Gambar 2: Foto / Scan Akta Kelahiran',
       description:
-        'Tempel link foto/scan Akta Kelahiran atau unggah file di Editor Google Form.',
+        'Serahkan fotokopi/foto Akta Kelahiran langsung ke pengurus, atau unggah melalui "Upload file" bila diaktifkan.',
       questionItem: {
         question: {
           required: false,
@@ -538,7 +528,7 @@ export async function createUnitRegistrationForm(
     {
       title: 'Input Gambar 3: Foto / Scan Kartu Keluarga (KK)',
       description:
-        'Tempel link foto/scan Kartu Keluarga (KK) atau unggah file di Editor Google Form.',
+        'Serahkan fotokopi/foto Kartu Keluarga (KK) langsung ke pengurus, atau unggah melalui "Upload file" bila diaktifkan.',
       questionItem: {
         question: {
           required: false,

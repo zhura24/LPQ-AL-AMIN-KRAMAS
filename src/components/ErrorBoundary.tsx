@@ -41,21 +41,21 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
           <div className="max-w-md w-full card-soft rounded-3xl p-8 text-center">
-            <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-[#EFF4F0] text-[#14532D] flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-subtle text-forest flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="font-display text-2xl font-semibold text-[#0F3D2E] mb-2">
+            <h2 className="font-display text-2xl font-semibold text-forest-deep mb-2">
               Halaman Perlu Dimuat Ulang
             </h2>
-            <p className="text-sm text-[#5A665E] leading-relaxed mb-6">
+            <p className="text-sm text-ink-muted leading-relaxed mb-6">
               {friendlyMessage}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#14532D] text-white text-sm font-semibold rounded-full hover:bg-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-forest text-white text-sm font-semibold rounded-full hover:bg-forest-deep transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Muat Ulang Halaman

@@ -53,17 +53,17 @@ export function KhatamDivider({
     >
       <div
         className={`h-px flex-1 ${
-          dark ? 'bg-white/15' : 'bg-[#E2DFD7]/80'
+          dark ? 'bg-white/15' : 'bg-border-hair/80'
         }`}
       />
       <RubElHizbEmblem
         className={`w-4 h-4 shrink-0 ${
-          dark ? 'text-[#E3C178]' : 'text-[#C59B43]'
+          dark ? 'text-gold-light' : 'text-gold'
         }`}
       />
       <div
         className={`h-px flex-1 ${
-          dark ? 'bg-white/15' : 'bg-[#E2DFD7]/80'
+          dark ? 'bg-white/15' : 'bg-border-hair/80'
         }`}
       />
     </div>
@@ -72,7 +72,7 @@ export function KhatamDivider({
 
 export function SoftWaveDivider({
   fillColor = '#0F3D2E',
-  bgClassName = 'bg-[#FAF7F2]',
+  bgClassName = 'bg-canvas',
   flip = false,
 }: {
   fillColor?: string;
@@ -163,6 +163,8 @@ interface MihrabImageFrameProps {
   aspectClassName?: string;
   archTop?: boolean;
   caption?: string;
+  /** Above-the-fold images must load eagerly; everything else stays lazy. */
+  priority?: boolean;
 }
 
 export function MihrabImageFrame({
@@ -173,6 +175,7 @@ export function MihrabImageFrame({
   aspectClassName = 'aspect-[3/4]',
   archTop = true,
   caption,
+  priority = false,
 }: MihrabImageFrameProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -183,30 +186,35 @@ export function MihrabImageFrame({
   return (
     <figure className="relative">
       <div
-        className={`p-2 border border-[#C59B43]/35 bg-white/85 shadow-[0_18px_40px_-18px_rgba(15,61,46,0.18)] ${shapeClass}`}
+        className={`p-2 border border-gold/35 bg-white/85 shadow-[0_18px_40px_-18px_rgba(15,61,46,0.18)] ${shapeClass}`}
       >
         <div
-          className={`relative overflow-hidden bg-[#0F3D2E] ${aspectClassName} ${shapeClass}`}
+          className={`relative overflow-hidden bg-forest-deep ${aspectClassName} ${shapeClass}`}
         >
           {!hasError ? (
             <img
               src={src}
               alt={alt}
+              width={1200}
+              height={896}
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setHasError(true)}
               className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-islamic-lattice-dark bg-[#0F3D2E] text-[#FAF7F2]">
-              <BookOpen className="w-9 h-9 text-[#E3C178] mb-3" />
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-islamic-lattice-dark bg-forest-deep text-canvas">
+              <BookOpen className="w-9 h-9 text-gold-light mb-3" />
               <p className="font-display text-lg font-semibold">{fallbackTitle}</p>
-              <p className="text-xs text-[#E3C178] mt-1">{fallbackSubtitle}</p>
+              <p className="text-xs text-gold-light mt-1">{fallbackSubtitle}</p>
             </div>
           )}
         </div>
       </div>
       {caption && (
-        <figcaption className="mt-3 text-center text-xs text-[#5A665E]">
+        <figcaption className="mt-3 text-center text-xs text-ink-muted">
           {caption}
         </figcaption>
       )}
@@ -228,11 +236,11 @@ export function IslamicPageBanner({
   rightSlot,
 }: IslamicPageBannerProps) {
   return (
-    <section className="relative overflow-hidden bg-[#0F3D2E] bg-islamic-lattice-dark text-[#FAF7F2]">
+    <section className="relative overflow-hidden bg-forest-deep bg-islamic-lattice-dark text-canvas">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-12 sm:pb-16">
         <SoftReveal immediate className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#E3C178]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold-light">
               <RubElHizbEmblem className="w-3.5 h-3.5" />
               <span>{kicker}</span>
             </div>

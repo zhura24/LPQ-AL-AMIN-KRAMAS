@@ -209,10 +209,10 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
     <div className="space-y-6">
       <div className="card-soft rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="font-display text-xl font-semibold text-[#0F3D2E]">
+          <h3 className="font-display text-xl font-semibold text-forest-deep">
             Tulis Kabar & Pengumuman LPQ
           </h3>
-          <p className="text-xs text-[#5A665E] leading-relaxed">
+          <p className="text-xs text-ink-muted leading-relaxed">
             Pengumuman yang ditayangkan di sini otomatis langsung tampil di
             halaman depan website untuk dibaca wali santri.
           </p>
@@ -221,7 +221,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#14532D] text-white text-xs font-semibold rounded-full hover:bg-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-forest text-white text-xs font-semibold rounded-full hover:bg-forest-deep transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Tulis Pengumuman Baru
@@ -240,11 +240,11 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
         </div>
       ) : newsItems.length === 0 ? (
         <div className="card-soft rounded-3xl p-10 text-center space-y-2">
-          <Newspaper className="w-8 h-8 text-[#14532D] mx-auto" />
-          <p className="text-sm font-semibold text-[#1F2924]">
+          <Newspaper className="w-8 h-8 text-forest mx-auto" />
+          <p className="text-sm font-semibold text-ink">
             Belum ada kabar atau pengumuman
           </p>
-          <p className="text-xs text-[#5A665E]">
+          <p className="text-xs text-ink-muted">
             Klik tombol <strong>Tulis Pengumuman Baru</strong> di atas untuk
             mulai menulis.
           </p>
@@ -257,8 +257,8 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
               className="card-soft rounded-3xl p-6 flex flex-col justify-between space-y-5"
             >
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs text-[#5A665E]">
-                  <span className="font-semibold text-[#14532D]">
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                  <span className="font-semibold text-forest">
                     {item.kategori}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -266,21 +266,21 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                     {item.tanggal_publikasi}
                   </span>
                 </div>
-                <h4 className="font-display text-lg font-semibold text-[#1F2924] leading-snug">
+                <h4 className="font-display text-lg font-semibold text-ink leading-snug">
                   {item.judul}
                 </h4>
-                <p className="text-sm text-[#5A665E] line-clamp-2 leading-relaxed">
+                <p className="text-sm text-ink-muted line-clamp-2 leading-relaxed">
                   {item.ringkasan}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-[#E2DFD7]/70 flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-4 border-t border-border-hair/70 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => handleTogglePublish(item)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full cursor-pointer transition-colors ${
                     item.dipublikasikan
-                      ? 'bg-[#EFF4F0] text-[#14532D]'
+                      ? 'bg-subtle text-forest'
                       : 'bg-stone-100 text-stone-700'
                   }`}
                 >
@@ -309,7 +309,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-3 py-1.5 text-xs border border-[#E2DFD7] rounded-full cursor-pointer"
+                      className="px-3 py-1.5 text-xs border border-border-hair rounded-full cursor-pointer"
                     >
                       Batal
                     </button>
@@ -319,7 +319,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold bg-[#FAF7F2] border border-[#E2DFD7] text-[#14532D] rounded-full hover:bg-[#EFF4F0] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold bg-canvas border border-border-hair text-forest rounded-full hover:bg-subtle cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Ubah
@@ -351,8 +351,8 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
             onSubmit={handleSubmit}
             className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E2DFD7]/70">
-              <h3 className="font-display text-2xl font-semibold text-[#0F3D2E]">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hair/70">
+              <h3 className="font-display text-2xl font-semibold text-forest-deep">
                 {modalMode === 'create'
                   ? 'Tulis Pengumuman Baru'
                   : 'Ubah Kabar / Pengumuman'}
@@ -361,7 +361,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                 type="button"
                 aria-label="Tutup"
                 onClick={() => setModalMode(null)}
-                className="p-2 rounded-2xl bg-[#FAF7F2] text-[#5A665E] cursor-pointer"
+                className="p-2 rounded-2xl bg-canvas text-ink-muted cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -375,7 +375,7 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Judul Pengumuman *
                 </label>
                 <input
@@ -383,18 +383,18 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                   value={judul}
                   onChange={(e) => setJudul(e.target.value)}
                   placeholder="Contoh: Jadwal Libur Hari Raya & Masuk Kembali"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Jenis Kabar
                 </label>
                 <select
                   value={kategori}
                   onChange={(e) => setKategori(e.target.value as NewsCategory)}
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 >
                   {NEWS_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -405,19 +405,19 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Tanggal
                 </label>
                 <input
                   type="date"
                   value={tanggalPublikasi}
                   onChange={(e) => setTanggalPublikasi(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Ringkasan 1 Kalimat *
                 </label>
                 <input
@@ -425,12 +425,12 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                   value={ringkasan}
                   onChange={(e) => setRingkasan(e.target.value)}
                   placeholder="Kalimat pendek yang muncul di halaman depan"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Isi Lengkap *
                 </label>
                 <textarea
@@ -438,19 +438,19 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                   value={isi}
                   onChange={(e) => setIsi(e.target.value)}
                   placeholder="Tulis informasi lengkap untuk wali santri..."
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2924] mb-1">
+                <label className="block text-xs font-medium text-ink mb-1">
                   Ditulis Oleh
                 </label>
                 <input
                   type="text"
                   value={penulis}
                   onChange={(e) => setPenulis(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E2DFD7] rounded-2xl"
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-border-hair rounded-2xl"
                 />
               </div>
 
@@ -460,29 +460,29 @@ export function NewsTab({ newsItems, adminUser, loading }: NewsTabProps) {
                   type="checkbox"
                   checked={dipublikasikan}
                   onChange={(e) => setDipublikasikan(e.target.checked)}
-                  className="w-4 h-4 accent-[#14532D]"
+                  className="w-4 h-4 accent-forest"
                 />
                 <label
                   htmlFor="news_publish"
-                  className="text-xs font-medium text-[#1F2924]"
+                  className="text-xs font-medium text-ink"
                 >
                   Langsung tampilkan di website
                 </label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2DFD7]/70">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border-hair/70">
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="px-5 py-2.5 text-xs font-medium bg-white border border-[#E2DFD7] rounded-full cursor-pointer"
+                className="px-5 py-2.5 text-xs font-medium bg-white border border-border-hair rounded-full cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2.5 text-xs font-semibold bg-[#14532D] text-white rounded-full hover:bg-[#0F3D2E] disabled:opacity-60 cursor-pointer"
+                className="px-6 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep disabled:opacity-60 cursor-pointer"
               >
                 {saving ? 'Menyimpan...' : 'Simpan Pengumuman'}
               </button>

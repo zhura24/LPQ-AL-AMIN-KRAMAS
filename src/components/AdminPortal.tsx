@@ -13,13 +13,16 @@ import {
 } from 'firebase/firestore';
 import {
   ArrowLeft,
+  BookOpen,
+  CalendarClock,
   FileSpreadsheet,
+  HelpCircle,
   Home,
   Lock,
   LogOut,
+  MessageCircle,
   Newspaper,
   ShieldAlert,
-  SlidersHorizontal,
 } from 'lucide-react';
 import type {
   AdminUser,
@@ -29,20 +32,23 @@ import type {
   SiteConfig,
 } from '../types/tpq';
 import {
-  auth,
   BOOTSTRAPPED_ADMIN_EMAIL,
-  clearWorkspaceAccessToken,
   db,
-  getGoogleSignInErrorInfo,
-  getWorkspaceAccessToken,
   handleFirestoreError,
   OperationType,
+} from '../lib/firebase';
+import {
+  auth,
+  clearWorkspaceAccessToken,
+  getGoogleSignInErrorInfo,
+  getWorkspaceAccessToken,
   signInAdminBasic,
   signInWithGoogleWorkspace,
   signOutAdmin,
-} from '../lib/firebase';
+} from '../lib/firebaseAuth';
 import { DEFAULT_NEWS_ITEMS, DEFAULT_SITE_CONFIG } from '../data/defaultSiteConfig';
 import { RubElHizbEmblem } from './IslamicOrnaments';
+import { AdminHelpTab } from './admin/AdminHelpTab';
 import { AdminHomeOverview } from './admin/AdminHomeOverview';
 import { NewsTab } from './admin/NewsTab';
 import { SantriSheetTab } from './admin/SantriSheetTab';
@@ -53,7 +59,15 @@ interface AdminPortalProps {
   onNavigate: (page: PublicPage) => void;
 }
 
-type AdminMenu = 'home' | 'santri' | 'news' | 'website';
+export type AdminMenu =
+  | 'home'
+  | 'santri'
+  | 'news'
+  | 'kontak'
+  | 'jadwal'
+  | 'profil'
+  | 'help';
+type WorkspaceMenu = Exclude<AdminMenu, 'help'>;
 
 export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -64,8 +78,23 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
   const [authError, setAuthError] = useState('');
 
   const [activeMenu, setActiveMenu] = useState<AdminMenu>('home');
-  const [websiteSection, setWebsiteSection] =
-    useState<WebsiteSection>('kontak');
+  const [lastWorkspaceMenu, setLastWorkspaceMenu] =
+    useState<WorkspaceMenu>('home');
+
+  const navigateAdminMenu = (menu: AdminMenu) => {
+    if (menu !== 'help') {
+      setLastWorkspaceMenu(menu);
+    }
+    setActiveMenu(menu);
+  };
+
+  const toggleHelpPage = () => {
+    if (activeMenu === 'help') {
+      setActiveMenu(lastWorkspaceMenu);
+    } else {
+      setActiveMenu('help');
+    }
+  };
 
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -135,7 +164,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
           batch.set(doc(db, 'site_config', 'public'), {
             ...DEFAULT_SITE_CONFIG,
             updated_at: serverTimestamp(),
-            updated_by: user.email || user.uid,
+            updated_by: user.uid,
           });
           if (newsSnap.empty) {
             for (const item of DEFAULT_NEWS_ITEMS) {
@@ -253,41 +282,41 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
 
   if (!authReady || checkingAuthz) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6">
+      <main className="min-h-screen bg-canvas flex items-center justify-center p-6">
         <div className="card-soft rounded-3xl p-8 max-w-sm w-full text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-[#14532D] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-[#5A665E]">Memeriksa akses pengurus...</p>
+          <div className="w-8 h-8 border-2 border-forest border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-ink-muted">Memeriksa akses pengurus...</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] bg-islamic-lattice-light flex items-center justify-center p-6">
+      <main className="min-h-screen bg-canvas bg-islamic-lattice-light flex items-center justify-center p-6">
         <div className="card-soft rounded-3xl p-8 sm:p-10 max-w-md w-full space-y-6">
           <div className="space-y-2.5">
             <button
               type="button"
               onClick={() => onNavigate('beranda')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A665E] hover:text-[#14532D] cursor-pointer"
+              className="inline-flex items-center gap-1.5 py-2 text-xs font-medium text-ink-muted hover:text-forest cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Kembali ke Website Publik
             </button>
-            <div className="pt-2 flex items-center gap-2 text-[#9A7428]">
+            <div className="pt-2 flex items-center gap-2 text-gold-deep">
               <Lock className="w-4 h-4" />
               <span className="text-xs font-semibold uppercase tracking-wider">
                 Khusus Pengurus LPQ
               </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F3D2E]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep">
               Portal Pengurus {config.nama_tpq}
             </h1>
-            <p className="text-sm text-[#5A665E] leading-relaxed">
-              Masuk menggunakan akun Google pengurus untuk mengatur profil
-              lembaga (TKQ, TPQ, TQA), jadwal mengaji, kabar &amp; pengumuman,
-              3 Google Form pendaftaran/pendataan, serta akses admin pengurus.
+            <p className="text-sm text-ink-muted leading-relaxed">
+              Masuk dengan akun Google pengurus untuk mengelola data santri,
+              formulir pendaftaran, kabar kegiatan, jadwal mengaji, dan profil
+              lembaga.
             </p>
           </div>
 
@@ -339,81 +368,88 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               type="button"
               disabled={signingIn}
               onClick={() => handleGoogleSignIn(false)}
-              className="w-full text-center text-xs text-[#5A665E] hover:text-[#14532D] py-1 cursor-pointer"
+              className="w-full text-center text-xs text-ink-muted hover:text-forest py-1 cursor-pointer"
             >
               Atau masuk portal tanpa izin Google Form &amp; Sheets
             </button>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6">
+      <main className="min-h-screen bg-canvas flex items-center justify-center p-6">
         <div className="card-soft rounded-3xl p-8 max-w-md w-full space-y-5 text-center">
-          <ShieldAlert className="w-10 h-10 text-[#C59B43] mx-auto" />
-          <h1 className="font-display text-2xl font-semibold text-[#0F3D2E]">
+          <ShieldAlert className="w-10 h-10 text-gold mx-auto" />
+          <h1 className="font-display text-2xl font-semibold text-forest-deep">
             Akun Belum Terdaftar Sebagai Pengurus
           </h1>
-          <p className="text-sm text-[#5A665E] leading-relaxed">
+          <p className="text-sm text-ink-muted leading-relaxed">
             Anda masuk sebagai{' '}
-            <span className="font-semibold text-[#1F2924]">{user.email}</span>,
+            <span className="font-semibold text-ink">{user.email}</span>,
             namun email ini belum mendapat izin portal pengurus. Minta
             penanggung jawab lembaga menambahkan email Anda di menu{' '}
-            <strong>Atur Web & Jadwal</strong>.
+            <strong>Profil &amp; Admin</strong>.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-5 py-2.5 text-xs font-semibold bg-white border border-[#E2DFD7] text-[#1F2924] rounded-full hover:bg-[#FAF7F2] cursor-pointer"
+              className="px-5 py-2.5 text-xs font-semibold bg-white border border-border-hair text-ink rounded-full hover:bg-canvas cursor-pointer"
             >
               Ganti Akun Google
             </button>
             <button
               type="button"
               onClick={() => onNavigate('beranda')}
-              className="px-5 py-2.5 text-xs font-semibold bg-[#14532D] text-white rounded-full hover:bg-[#0F3D2E] cursor-pointer"
+              className="px-5 py-2.5 text-xs font-semibold bg-forest text-white rounded-full hover:bg-forest-deep cursor-pointer"
             >
               Ke Website Publik
             </button>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   const publishedNewsCount = newsItems.filter((n) => n.dipublikasikan).length;
 
   const navItems: {
-    id: AdminMenu;
+    id: WorkspaceMenu;
     label: string;
     icon: typeof Home;
   }[] = [
     { id: 'home', label: 'Beranda', icon: Home },
-    { id: 'santri', label: 'Data & Role Santri', icon: FileSpreadsheet },
+    { id: 'santri', label: 'Data Santri & Form', icon: FileSpreadsheet },
     { id: 'news', label: 'Kabar & Info', icon: Newspaper },
-    { id: 'website', label: 'Atur Web & Jadwal', icon: SlidersHorizontal },
+    { id: 'kontak', label: 'Kontak & Pendaftaran', icon: MessageCircle },
+    { id: 'jadwal', label: 'Jadwal & Kegiatan', icon: CalendarClock },
+    { id: 'profil', label: 'Profil & Admin', icon: BookOpen },
   ];
 
   const activeTabLabel =
-    navItems.find((item) => item.id === activeMenu)?.label || 'Beranda';
+    activeMenu === 'help'
+      ? 'Bantuan & Tutorial'
+      : navItems.find((item) => item.id === activeMenu)?.label || 'Beranda';
+
+  const isWebsiteSection = (menu: AdminMenu): menu is WebsiteSection =>
+    menu === 'kontak' || menu === 'jadwal' || menu === 'profil';
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col lg:flex-row">
-      {/* Friendly Sidebar */}
-      <aside className="lg:w-68 bg-white border-b lg:border-b-0 lg:border-r border-[#E2DFD7]/80 flex flex-col justify-between shrink-0">
+    <div className="min-h-screen bg-canvas flex flex-col lg:flex-row">
+      {/* Direct Single-Level Sidebar */}
+      <aside className="lg:w-68 bg-white border-b lg:border-b-0 lg:border-r border-border-hair/80 flex flex-col justify-between shrink-0">
         <div className="p-5 space-y-6">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2DFD7]/70">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-border-hair/70">
             <div className="flex items-center gap-2.5">
-              <RubElHizbEmblem className="w-5 h-5 text-[#C59B43] shrink-0" />
+              <RubElHizbEmblem className="w-5 h-5 text-gold shrink-0" />
               <div>
-                <p className="font-display text-lg font-semibold text-[#0F3D2E] leading-tight">
+                <p className="font-display text-lg font-semibold text-forest-deep leading-tight">
                   {config.nama_tpq}
                 </p>
-                <p className="text-xs text-[#5A665E]">Portal Pengurus</p>
+                <p className="text-xs text-ink-muted">Portal Pengurus</p>
               </div>
             </div>
           </div>
@@ -426,11 +462,11 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveMenu(item.id)}
+                  onClick={() => navigateAdminMenu(item.id)}
                   className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#14532D] text-white shadow-xs'
-                      : 'text-[#5A665E] hover:bg-[#EFF4F0] hover:text-[#1F2924]'
+                      ? 'bg-forest text-white shadow-xs'
+                      : 'text-ink-muted hover:bg-subtle hover:text-ink'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -443,18 +479,18 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
           </nav>
         </div>
 
-        <div className="hidden lg:block p-5 border-t border-[#E2DFD7]/70 space-y-3">
+        <div className="hidden lg:block p-5 border-t border-border-hair/70 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#1F2924] truncate">
+            <p className="text-xs font-semibold text-ink truncate">
               {user.displayName || 'Pengurus LPQ'}
             </p>
-            <p className="text-xs text-[#5A665E] truncate">{user.email}</p>
+            <p className="text-xs text-ink-muted truncate">{user.email}</p>
           </div>
           <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={() => onNavigate('beranda')}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium bg-[#FAF7F2] border border-[#E2DFD7]/80 text-[#1F2924] rounded-2xl hover:bg-[#EFF4F0] cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium bg-canvas border border-border-hair/80 text-ink rounded-2xl hover:bg-subtle cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Lihat Website Publik
@@ -473,29 +509,46 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white/90 backdrop-blur-md border-b border-[#E2DFD7]/80 px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-sm text-[#5A665E] truncate">
+        <header className="bg-white/90 backdrop-blur-md border-b border-border-hair/80 px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-sm text-ink-muted truncate">
             <span>Portal Pengurus</span>
             <span aria-hidden="true" className="mx-1">
               /
             </span>
-            <span className="font-semibold text-[#0F3D2E]">{activeTabLabel}</span>
+            <span className="font-semibold text-forest-deep">{activeTabLabel}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 lg:hidden">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => onNavigate('beranda')}
+                className="px-3.5 py-1.5 text-xs font-medium border border-border-hair rounded-full cursor-pointer whitespace-nowrap"
+              >
+                Lihat Web
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-3.5 py-1.5 text-xs font-medium text-red-700 border border-red-200 rounded-full cursor-pointer whitespace-nowrap"
+              >
+                Keluar
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => onNavigate('beranda')}
-              className="px-3.5 py-1.5 text-xs font-medium border border-[#E2DFD7] rounded-full cursor-pointer"
+              onClick={toggleHelpPage}
+              aria-label="Bantuan dan Tutorial Pengurus"
+              aria-pressed={activeMenu === 'help'}
+              title="Bantuan & Tutorial Pengurus"
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+                activeMenu === 'help'
+                  ? 'bg-forest text-white border-forest shadow-xs'
+                  : 'bg-canvas border-border-hair text-forest-deep hover:bg-subtle'
+              }`}
             >
-              Lihat Web
-            </button>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="px-3.5 py-1.5 text-xs font-medium text-red-700 border border-red-200 rounded-full cursor-pointer"
-            >
-              Keluar
+              <HelpCircle className="w-5 h-5" />
             </button>
           </div>
         </header>
@@ -507,12 +560,9 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               config={config}
               publishedNewsCount={publishedNewsCount}
               adminsCount={admins.length + 1}
-              onGoToSantri={() => setActiveMenu('santri')}
-              onGoToNews={() => setActiveMenu('news')}
-              onGoToWebsite={(sec) => {
-                setWebsiteSection(sec);
-                setActiveMenu('website');
-              }}
+              onGoToSantri={() => navigateAdminMenu('santri')}
+              onGoToNews={() => navigateAdminMenu('news')}
+              onGoToSection={(sec) => navigateAdminMenu(sec)}
             />
           )}
 
@@ -526,10 +576,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
                 clearWorkspaceAccessToken();
                 setWorkspaceAccessToken(null);
               }}
-              onGoToFormsSetup={() => {
-                setWebsiteSection('kontak');
-                setActiveMenu('website');
-              }}
+              onGoToHelp={() => navigateAdminMenu('help')}
               adminUser={{
                 uid: user.uid,
                 email: user.email || '',
@@ -549,25 +596,27 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
             />
           )}
 
-          {activeMenu === 'website' && (
+          {isWebsiteSection(activeMenu) && (
             <SiteContentTab
               config={config}
               admins={admins}
               logs={logs}
               logsLoading={dataLoading}
-              initialSection={websiteSection}
-              accessToken={workspaceAccessToken}
-              connectingWorkspace={connectingWorkspace}
-              onConnectWorkspace={handleConnectWorkspaceSession}
-              onClearWorkspaceToken={() => {
-                clearWorkspaceAccessToken();
-                setWorkspaceAccessToken(null);
-              }}
+              section={activeMenu}
               adminUser={{
                 uid: user.uid,
                 email: user.email || '',
                 name: user.displayName || user.email || 'Pengurus',
               }}
+            />
+          )}
+
+          {activeMenu === 'help' && (
+            <AdminHelpTab
+              onBack={() => setActiveMenu(lastWorkspaceMenu)}
+              onGoToSantri={() => navigateAdminMenu('santri')}
+              onGoToNews={() => navigateAdminMenu('news')}
+              onGoToSection={(sec) => navigateAdminMenu(sec)}
             />
           )}
         </main>
