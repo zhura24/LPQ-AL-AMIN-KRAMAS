@@ -666,6 +666,72 @@
         "peran",
         "created_at"
       ]
+    },
+    "SiteMedia": {
+      "title": "SiteMedia",
+      "description": "Public website photo overrides for hero/feature slots and editable gallery documentation items.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["slot", "gallery"]
+        },
+        "slot_key": {
+          "type": "string",
+          "enum": [
+            "",
+            "hero_main",
+            "hero_secondary",
+            "keunggulan",
+            "berita_lead",
+            "sejarah_main",
+            "sejarah_secondary"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "image_data": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "urutan": {
+          "type": "integer"
+        },
+        "aktif": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "kind",
+        "slot_key",
+        "title",
+        "subtitle",
+        "caption",
+        "image_data",
+        "urutan",
+        "aktif",
+        "updated_at",
+        "updated_by"
+      ]
     }
   },
   "firestore": {
@@ -710,6 +776,12 @@
         "$ref": "#/entities/AdminUser"
       },
       "description": "Authorized pengurus accounts allowed to access the admin portal."
+    },
+    "/site_media/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/SiteMedia"
+      },
+      "description": "Editable public website photos (hero, feature slots, and documentation gallery items)."
     }
   }
 }

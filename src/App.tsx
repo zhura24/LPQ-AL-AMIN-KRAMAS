@@ -40,8 +40,13 @@ function TpqApplication() {
   const [currentPage, setCurrentPage] = useState<PublicPage>(getInitialPage);
   // Live Firestore content is loaded after the first paint; until then the
   // bundled defaults render, so no state here blocks the shell.
-  const { siteConfig, configInitializedInDb, dbNewsItems, newsLoading } =
-    usePublicContent();
+  const {
+    siteConfig,
+    configInitializedInDb,
+    dbNewsItems,
+    newsLoading,
+    mediaItems,
+  } = usePublicContent();
 
 
   // One-time cleanup of legacy hash links (#tentang, #berita, ...) so shared
@@ -121,11 +126,16 @@ function TpqApplication() {
           <PublicHomePage
             config={siteConfig}
             newsItems={effectiveNewsItems}
+            mediaItems={mediaItems}
             onNavigate={handleNavigate}
           />
         )}
         {currentPage === 'tentang' && (
-          <AboutPage config={siteConfig} onNavigate={handleNavigate} />
+          <AboutPage
+            config={siteConfig}
+            mediaItems={mediaItems}
+            onNavigate={handleNavigate}
+          />
         )}
         {currentPage === 'program' && (
           <ProgramsSchedulePage

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FileSpreadsheet,
+  Images,
   MessageCircle,
   Newspaper,
   ShieldCheck,
@@ -19,6 +20,7 @@ interface AdminHomeOverviewProps {
   adminsCount: number;
   onGoToSantri: () => void;
   onGoToNews: () => void;
+  onGoToMedia: () => void;
   onGoToSection: (section: WebsiteSection) => void;
 }
 
@@ -29,6 +31,7 @@ export function AdminHomeOverview({
   adminsCount,
   onGoToSantri,
   onGoToNews,
+  onGoToMedia,
   onGoToSection,
 }: AdminHomeOverviewProps) {
   const firstName = adminName.split(' ')[0] || 'Pengurus';
@@ -76,11 +79,20 @@ export function AdminHomeOverview({
       onClick: onGoToNews,
     },
     {
+      title: 'Foto & Galeri Website',
+      desc: 'Ganti foto halaman utama, profil lembaga, atau unggah dokumentasi kegiatan santri langsung dari HP.',
+      icon: Images,
+      accentBg: 'bg-subtle',
+      accentText: 'text-forest',
+      cta: 'Kelola Foto & Galeri',
+      onClick: onGoToMedia,
+    },
+    {
       title: 'Profil Lembaga & Tambah Admin',
       desc: `Perbarui sejarah, program unggulan, susunan pengurus, serta daftar akun Google admin (${adminsCount} aktif).`,
       icon: BookOpen,
-      accentBg: 'bg-subtle',
-      accentText: 'text-forest',
+      accentBg: 'bg-gold-soft',
+      accentText: 'text-gold-deep',
       cta: 'Buka Profil & Admin',
       onClick: () => onGoToSection('profil'),
     },

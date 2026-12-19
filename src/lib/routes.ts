@@ -16,7 +16,7 @@ export const SITE_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
  * preloads it instead, which cuts mobile-friendly LCP by a full round trip.
  */
 export const PAGE_PRELOAD_IMAGE: Partial<Record<PublicPage, string>> = {
-  beranda: '/src/assets/images/tpq_mihrab_sanctuary_1796459736400.webp',
+  beranda: '/gallery/kelas-tkq-mewarnai.webp',
 };
 
 export const PAGE_PATHS: Record<PublicPage, string> = {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BookOpen } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 
@@ -161,6 +161,7 @@ interface MihrabImageFrameProps {
   fallbackTitle: string;
   fallbackSubtitle?: string;
   aspectClassName?: string;
+  objectPositionClass?: string;
   archTop?: boolean;
   caption?: string;
   /** Above-the-fold images must load eagerly; everything else stays lazy. */
@@ -173,11 +174,16 @@ export function MihrabImageFrame({
   fallbackTitle,
   fallbackSubtitle = 'LPQ Al Amin · Kramas',
   aspectClassName = 'aspect-[3/4]',
+  objectPositionClass = 'object-center',
   archTop = true,
   caption,
   priority = false,
 }: MihrabImageFrameProps) {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   const shapeClass = archTop
     ? 'rounded-t-[999px] rounded-b-[2rem]'
@@ -202,7 +208,7 @@ export function MihrabImageFrame({
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setHasError(true)}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+              className={`w-full h-full object-cover ${objectPositionClass} transition-transform duration-500 ease-out hover:scale-[1.03]`}
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-islamic-lattice-dark bg-forest-deep text-canvas">

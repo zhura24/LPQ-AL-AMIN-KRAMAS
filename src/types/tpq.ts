@@ -189,3 +189,26 @@ export interface AdminUser {
   peran: AdminRole;
   created_at?: Timestamp | null;
 }
+
+export type MediaSlotKey =
+  | 'hero_main'
+  | 'hero_secondary'
+  | 'keunggulan'
+  | 'berita_lead'
+  | 'sejarah_main'
+  | 'sejarah_secondary';
+
+export interface SiteMediaItem {
+  id: string;
+  kind: 'slot' | 'gallery';
+  slot_key: '' | MediaSlotKey;
+  title: string;
+  subtitle: string;
+  caption: string;
+  image_data: string;
+  urutan: number;
+  aktif: boolean;
+  updated_at?: Timestamp | null;
+  updated_by?: string;
+}
+

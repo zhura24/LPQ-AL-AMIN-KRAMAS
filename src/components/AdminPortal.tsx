@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -18,6 +19,7 @@ import {
   FileSpreadsheet,
   HelpCircle,
   Home,
+  Images,
   Lock,
   LogOut,
   MessageCircle,
@@ -30,6 +32,7 @@ import type {
   NewsItem,
   PublicPage,
   SiteConfig,
+  SiteMediaItem,
 } from '../types/tpq';
 import {
   BOOTSTRAPPED_ADMIN_EMAIL,
@@ -50,6 +53,7 @@ import { DEFAULT_NEWS_ITEMS, DEFAULT_SITE_CONFIG } from '../data/defaultSiteConf
 import { RubElHizbEmblem } from './IslamicOrnaments';
 import { AdminHelpTab } from './admin/AdminHelpTab';
 import { AdminHomeOverview } from './admin/AdminHomeOverview';
+import { MediaManagerTab } from './admin/MediaManagerTab';
 import { NewsTab } from './admin/NewsTab';
 import { SantriSheetTab } from './admin/SantriSheetTab';
 import { SiteContentTab, type WebsiteSection } from './admin/SiteContentTab';
@@ -63,6 +67,7 @@ export type AdminMenu =
   | 'home'
   | 'santri'
   | 'news'
+  | 'media'
   | 'kontak'
   | 'jadwal'
   | 'profil'
@@ -97,6 +102,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
   };
 
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
+  const [mediaItems, setMediaItems] = useState<SiteMediaItem[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
@@ -194,6 +200,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
   useEffect(() => {
     if (!authReady || !user || !isAuthorized) {
       setNewsItems([]);
+      setMediaItems([]);
       setLogs([]);
       setAdmins([]);
       return;
@@ -208,6 +215,19 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
         setDataLoading(false);
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'news')
+    );
+
+    const unsubMedia = onSnapshot(
+      query(collection(db, 'site_media'), limit(60)),
+      (snap) => {
+        setMediaItems(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as SiteMediaItem)
+        );
+      },
+      (err) => {
+        console.warn('site_media admin listener unavailable:', err);
+        setMediaItems([]);
+      }
     );
 
     const unsubLogs = onSnapshot(
@@ -228,6 +248,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
 
     return () => {
       unsubNews();
+      unsubMedia();
       unsubLogs();
       unsubAdmins();
     };
@@ -424,6 +445,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
     { id: 'home', label: 'Beranda', icon: Home },
     { id: 'santri', label: 'Data Santri & Form', icon: FileSpreadsheet },
     { id: 'news', label: 'Kabar & Info', icon: Newspaper },
+    { id: 'media', label: 'Foto & Galeri', icon: Images },
     { id: 'kontak', label: 'Kontak & Pendaftaran', icon: MessageCircle },
     { id: 'jadwal', label: 'Jadwal & Kegiatan', icon: CalendarClock },
     { id: 'profil', label: 'Profil & Admin', icon: BookOpen },
@@ -565,6 +587,7 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
               adminsCount={admins.length + 1}
               onGoToSantri={() => navigateAdminMenu('santri')}
               onGoToNews={() => navigateAdminMenu('news')}
+              onGoToMedia={() => navigateAdminMenu('media')}
               onGoToSection={(sec) => navigateAdminMenu(sec)}
             />
           )}
@@ -591,6 +614,17 @@ export function AdminPortal({ config, onNavigate }: AdminPortalProps) {
           {activeMenu === 'news' && (
             <NewsTab
               newsItems={newsItems}
+              adminUser={{
+                uid: user.uid,
+                name: user.displayName || user.email || 'Pengurus',
+              }}
+              loading={dataLoading}
+            />
+          )}
+
+          {activeMenu === 'media' && (
+            <MediaManagerTab
+              mediaItems={mediaItems}
               adminUser={{
                 uid: user.uid,
                 name: user.displayName || user.email || 'Pengurus',

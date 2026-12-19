@@ -11,13 +11,13 @@ import {
   Newspaper,
   ShieldCheck,
 } from 'lucide-react';
-import type { NewsItem, PublicPage, SiteConfig } from '../types/tpq';
-import {
-  HERO_IMAGE_PATH,
-  IQRA_STUDY_IMAGE_PATH,
-  LANTERN_ARCH_IMAGE_PATH,
-  MIHRAB_SANCTUARY_IMAGE_PATH,
-} from '../data/defaultSiteConfig';
+import type {
+  NewsItem,
+  PublicPage,
+  SiteConfig,
+  SiteMediaItem,
+} from '../types/tpq';
+import { resolveSlotPhoto } from '../lib/siteMedia';
 import { formatWhatsAppUrl } from '../lib/validation';
 import { formatTanggal } from '../lib/formatTanggal';
 import { scrollToTop } from '../lib/scrollToTop';
@@ -32,6 +32,7 @@ import {
 interface PublicHomePageProps {
   config: SiteConfig;
   newsItems: NewsItem[];
+  mediaItems: SiteMediaItem[];
   onNavigate: (page: PublicPage) => void;
 }
 
@@ -40,6 +41,7 @@ const VALUE_ICONS = [BookOpenCheck, GraduationCap, Award, ShieldCheck];
 export function PublicHomePage({
   config,
   newsItems,
+  mediaItems,
   onNavigate,
 }: PublicHomePageProps) {
   const go = (page: PublicPage) => {
@@ -50,6 +52,10 @@ export function PublicHomePage({
   const units = config.units || [];
   const latestNews = newsItems.filter((n) => n.dipublikasikan).slice(0, 3);
   const [leadNews, ...secondaryNews] = latestNews;
+  const heroMainPhoto = resolveSlotPhoto('hero_main', mediaItems);
+  const heroSecondaryPhoto = resolveSlotPhoto('hero_secondary', mediaItems);
+  const keunggulanPhoto = resolveSlotPhoto('keunggulan', mediaItems);
+  const beritaLeadPhoto = resolveSlotPhoto('berita_lead', mediaItems);
 
   return (
     <div>
@@ -135,22 +141,32 @@ export function PublicHomePage({
               <div className="grid grid-cols-12 gap-4 items-end">
                 <div className="col-span-7">
                   <MihrabImageFrame
-                    src={MIHRAB_SANCTUARY_IMAGE_PATH}
-                    alt="Suasana belajar mengaji di LPQ Al Amin Kramas Tembalang Semarang"
+                    src={heroMainPhoto.src}
+                    alt={heroMainPhoto.title}
                     priority
                     fallbackTitle={config.nama_tpq}
                     fallbackSubtitle={config.kelurahan_kecamatan}
                     aspectClassName="aspect-[3/4]"
+                    objectPositionClass={
+                      heroMainPhoto.objectPosition === 'top'
+                        ? 'object-top'
+                        : 'object-center'
+                    }
                     archTop
                   />
                 </div>
                 <div className="col-span-5 space-y-4 pb-2">
                   <MihrabImageFrame
-                    src={HERO_IMAGE_PATH}
-                    alt="Mushaf Al-Qur'an dan metode Yanbu'a LPQ Al Amin Kramas"
+                    src={heroSecondaryPhoto.src}
+                    alt={heroSecondaryPhoto.title}
                     priority
-                    fallbackTitle="Metode Yanbu'a"
+                    fallbackTitle={heroSecondaryPhoto.subtitle || 'Unit TPQ'}
                     aspectClassName="aspect-[4/3]"
+                    objectPositionClass={
+                      heroSecondaryPhoto.objectPosition === 'top'
+                        ? 'object-top'
+                        : 'object-center'
+                    }
                     archTop={false}
                   />
                   <div className="card-soft rounded-3xl p-4 sm:p-5 space-y-1.5">
@@ -325,10 +341,15 @@ export function PublicHomePage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <SoftReveal className="lg:col-span-5">
             <MihrabImageFrame
-              src={LANTERN_ARCH_IMAGE_PATH}
-              alt="Gedung 2 lantai dan halaman belajar LPQ Al Amin Kramas"
+              src={keunggulanPhoto.src}
+              alt={keunggulanPhoto.title}
               fallbackTitle={config.nama_tpq}
-              aspectClassName="aspect-[4/3]"
+              aspectClassName="aspect-[16/10]"
+              objectPositionClass={
+                keunggulanPhoto.objectPosition === 'top'
+                  ? 'object-top'
+                  : 'object-center'
+              }
               archTop
               caption={`${config.nama_tpq} · ${config.kelurahan_kecamatan}`}
             />
@@ -420,14 +441,14 @@ export function PublicHomePage({
                   />
                   <div className="aspect-[16/9] bg-subtle overflow-hidden">
                     <img
-                      src={IQRA_STUDY_IMAGE_PATH}
-                      alt=""
-                      width={1376}
-                      height={768}
+                      src={beritaLeadPhoto.src}
+                      alt={beritaLeadPhoto.title}
+                      width={1280}
+                      height={720}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="p-7 space-y-3 flex-1 flex flex-col justify-between">

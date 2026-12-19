@@ -12,16 +12,17 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import type { PublicPage, SiteConfig } from '../types/tpq';
+import type { PublicPage, SiteConfig, SiteMediaItem } from '../types/tpq';
 import { useModalA11y } from '../lib/useModalA11y';
 import {
-  BROCHURE_GALLERY_ITEMS,
-  COURTYARD_IMAGE_PATH,
   ENAM_SYARAT_ILMU,
   KUNCI_NGAJI_ARWANI,
-  QURAN_DETAIL_IMAGE_PATH,
-  type BrochureGalleryItem,
 } from '../data/defaultSiteConfig';
+import {
+  resolveGalleryItems,
+  resolveSlotPhoto,
+  type ResolvedGalleryItem,
+} from '../lib/siteMedia';
 import {
   IslamicPageBanner,
   KhatamDivider,
@@ -32,11 +33,12 @@ import {
 
 interface AboutPageProps {
   config: SiteConfig;
+  mediaItems: SiteMediaItem[];
   onNavigate: (page: PublicPage) => void;
 }
 
-export function AboutPage({ config, onNavigate }: AboutPageProps) {
-  const [activePhoto, setActivePhoto] = useState<BrochureGalleryItem | null>(
+export function AboutPage({ config, mediaItems, onNavigate }: AboutPageProps) {
+  const [activePhoto, setActivePhoto] = useState<ResolvedGalleryItem | null>(
     null
   );
   const prefersReduced = useReducedMotion();
@@ -51,6 +53,9 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
 
   const dewanPengurus = config.dewan_pengurus || [];
   const paguyubanWali = config.paguyuban_wali || [];
+  const sejarahMainPhoto = resolveSlotPhoto('sejarah_main', mediaItems);
+  const sejarahSecondaryPhoto = resolveSlotPhoto('sejarah_secondary', mediaItems);
+  const galleryItems = resolveGalleryItems(mediaItems, false);
 
   return (
     <div>
@@ -139,22 +144,32 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
 
         {/* 2. Sejarah Singkat (2016 - 2023) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <SoftReveal className="lg:col-span-5 grid grid-cols-12 gap-4 items-center">
-            <div className="col-span-7">
+          <SoftReveal className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-12 lg:grid-cols-1 gap-4 items-center">
+            <div className="sm:col-span-7 lg:col-span-1">
               <MihrabImageFrame
-                src={COURTYARD_IMAGE_PATH}
-                alt="Kompleks pembelajaran gedung 2 lantai LPQ Al Amin Kramas"
+                src={sejarahMainPhoto.src}
+                alt={sejarahMainPhoto.title}
                 fallbackTitle={config.nama_tpq}
-                aspectClassName="aspect-[4/5]"
+                aspectClassName="aspect-[16/10]"
+                objectPositionClass={
+                  sejarahMainPhoto.objectPosition === 'top'
+                    ? 'object-top'
+                    : 'object-center'
+                }
                 archTop
               />
             </div>
-            <div className="col-span-5">
+            <div className="sm:col-span-5 lg:col-span-1 lg:max-w-[240px] lg:mx-auto w-full">
               <MihrabImageFrame
-                src={QURAN_DETAIL_IMAGE_PATH}
-                alt="Mushaf Al-Qur'an dan metode Yanbu'a"
-                fallbackTitle="Metode Yanbu'a"
-                aspectClassName="aspect-[3/4]"
+                src={sejarahSecondaryPhoto.src}
+                alt={sejarahSecondaryPhoto.title}
+                fallbackTitle={sejarahSecondaryPhoto.subtitle || 'Pembelajaran'}
+                aspectClassName="aspect-[4/3]"
+                objectPositionClass={
+                  sejarahSecondaryPhoto.objectPosition === 'top'
+                    ? 'object-top'
+                    : 'object-center'
+                }
                 archTop={false}
               />
             </div>
@@ -376,7 +391,7 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
 
         <KhatamDivider />
 
-        {/* 5. Galeri Foto Dokumentasi & Struktur Lembaga dari Kalender Resmi */}
+        {/* 5. Galeri Foto Dokumentasi & Kegiatan Lembaga */}
         <section className="space-y-6">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-gold-deep">
@@ -384,7 +399,7 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
               <span>Galeri Dokumentasi Resmi</span>
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest-deep">
-              Foto Pimpinan, Asatidz, Khotaman &amp; Kegiatan Santri
+              Foto Gedung, Pembelajaran &amp; Kegiatan Santri
             </h2>
             <p className="text-sm text-ink-muted">
               Klik foto untuk memperbesar tampilan.
@@ -392,8 +407,8 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-            {BROCHURE_GALLERY_ITEMS.map((item, idx) => (
-              <SoftReveal key={item.id} delay={idx * 0.05} className="h-full">
+            {galleryItems.map((item, idx) => (
+              <SoftReveal key={item.id} delay={Math.min(idx * 0.04, 0.24)} className="h-full">
                 <article
                   onClick={() => setActivePhoto(item)}
                   className="h-full card-soft card-soft-hover rounded-3xl overflow-hidden flex flex-col cursor-pointer group"
@@ -402,12 +417,16 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
                     <img
                       src={item.src}
                       alt={item.title}
-                      width={570}
-                      height={760}
+                      width={800}
+                      height={600}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                      className={`w-full h-full object-cover ${
+                        item.objectPosition === 'top'
+                          ? 'object-top'
+                          : 'object-center'
+                      } transition-transform duration-500 group-hover:scale-[1.03]`}
                     />
                     <button
                       type="button"
@@ -424,11 +443,16 @@ export function AboutPage({ config, onNavigate }: AboutPageProps) {
                       </span>
                     </button>
                   </div>
-                  <div className="p-5 sm:p-6 space-y-1.5 flex-1 flex flex-col justify-between">
+                  <div className="p-5 sm:p-6 space-y-1 flex-1 flex flex-col justify-between">
                     <div className="space-y-1">
                       <p className="font-display text-lg font-semibold text-forest-deep leading-snug">
                         {item.title}
                       </p>
+                      {item.subtitle && (
+                        <p className="text-xs text-ink-muted line-clamp-2">
+                          {item.subtitle}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </article>

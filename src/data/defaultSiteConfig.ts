@@ -1,11 +1,99 @@
-import type { NewsItem, SiteConfig } from '../types/tpq';
+import type { MediaSlotKey, NewsItem, SiteConfig } from '../types/tpq';
 
-export const HERO_IMAGE_PATH = '/src/assets/images/tpq_hero_learning_1796208075561.webp';
-export const COURTYARD_IMAGE_PATH = '/src/assets/images/tpq_courtyard_building_1796208076463.webp';
-export const QURAN_DETAIL_IMAGE_PATH = '/src/assets/images/tpq_quran_detail_1796208076935.webp';
-export const MIHRAB_SANCTUARY_IMAGE_PATH = '/src/assets/images/tpq_mihrab_sanctuary_1796459736400.webp';
-export const IQRA_STUDY_IMAGE_PATH = '/src/assets/images/tpq_iqra_hands_study_1796459736325.webp';
-export const LANTERN_ARCH_IMAGE_PATH = '/src/assets/images/tpq_islamic_lantern_arch_1796459736030.webp';
+export const HERO_IMAGE_PATH = '/gallery/kelas-tpq-batik.webp';
+export const COURTYARD_IMAGE_PATH = '/gallery/gedung-lpq.webp';
+export const QURAN_DETAIL_IMAGE_PATH = '/gallery/ustadz-tajwid.webp';
+export const MIHRAB_SANCTUARY_IMAGE_PATH = '/gallery/kelas-tkq-mewarnai.webp';
+export const IQRA_STUDY_IMAGE_PATH = '/gallery/maulid-rebana.webp';
+export const LANTERN_ARCH_IMAGE_PATH = '/gallery/gedung-lpq.webp';
+
+export interface DefaultMediaSlot {
+  id: string;
+  slot_key: MediaSlotKey;
+  label: string;
+  location: string;
+  ratioHint: string;
+  src: string;
+  title: string;
+  subtitle: string;
+  caption: string;
+  objectPosition?: 'top' | 'center';
+}
+
+export const DEFAULT_MEDIA_SLOTS: DefaultMediaSlot[] = [
+  {
+    id: 'slot-hero-main',
+    slot_key: 'hero_main',
+    label: 'Foto Utama Beranda (Bingkai Lengkung)',
+    location: 'Halaman Beranda · Kanan atas',
+    ratioHint: 'Disarankan foto tegak (3:4)',
+    src: MIHRAB_SANCTUARY_IMAGE_PATH,
+    title: 'Suasana belajar mengaji di LPQ Al Amin Kramas Tembalang Semarang',
+    subtitle: 'Pembelajaran Unit TKQ',
+    caption: 'Suasana belajar dan mewarnai unit TKQ Al Amin Kramas.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'slot-hero-secondary',
+    slot_key: 'hero_secondary',
+    label: 'Foto Pendamping Beranda',
+    location: 'Halaman Beranda · Samping foto utama',
+    ratioHint: 'Disarankan foto mendatar (4:3 / 16:9)',
+    src: HERO_IMAGE_PATH,
+    title: 'Bimbingan mengaji santri berseragam batik hijau LPQ Al Amin Kramas',
+    subtitle: 'Unit TPQ Al Amin',
+    caption: 'Bimbingan mengaji santri TPQ bersama dewan asatidz.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'slot-keunggulan',
+    slot_key: 'keunggulan',
+    label: 'Foto Gedung & Keunggulan',
+    location: 'Halaman Beranda · Bagian Keunggulan Lembaga',
+    ratioHint: 'Disarankan foto mendatar (4:3 / 16:9)',
+    src: LANTERN_ARCH_IMAGE_PATH,
+    title: 'Gedung 2 lantai LPQ Al Amin Kramas',
+    subtitle: 'Fasilitas Belajar',
+    caption: 'Gedung baru 2 lantai dengan halaman luas untuk kegiatan santri.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'slot-berita-lead',
+    slot_key: 'berita_lead',
+    label: 'Foto Berita Utama Beranda',
+    location: 'Halaman Beranda · Kartu Berita Terbesar',
+    ratioHint: 'Disarankan foto mendatar (16:9)',
+    src: IQRA_STUDY_IMAGE_PATH,
+    title: 'Peringatan Maulid Nabi Muhammad SAW & HUT RI ke-81 LPQ Al Amin Kramas',
+    subtitle: 'Kegiatan Santri',
+    caption: 'Penampilan rebana dan peringatan hari besar Islam santri LPQ Al Amin Kramas.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'slot-sejarah-main',
+    slot_key: 'sejarah_main',
+    label: 'Foto Gedung (Profil Lembaga)',
+    location: 'Halaman Profil Lembaga · Bagian Sejarah',
+    ratioHint: 'Disarankan foto mendatar (4:3 / 16:9)',
+    src: COURTYARD_IMAGE_PATH,
+    title: 'Gedung 2 lantai LPQ Al Amin Kramas',
+    subtitle: 'Sejarah Lembaga',
+    caption: 'Gedung 2 lantai LPQ Al Amin Kramas di Jl. Mulawarman Utara II.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'slot-sejarah-secondary',
+    slot_key: 'sejarah_secondary',
+    label: 'Foto Pengajaran (Profil Lembaga)',
+    location: 'Halaman Profil Lembaga · Samping foto gedung',
+    ratioHint: 'Disarankan foto tegak (3:4)',
+    src: QURAN_DETAIL_IMAGE_PATH,
+    title: 'Pembelajaran tajwid dan Al-Qur’an di LPQ Al Amin Kramas',
+    subtitle: 'Dewan Asatidz',
+    caption: 'Ustadz membimbing pembelajaran tajwid dan kitab dasar.',
+    objectPosition: 'top',
+  },
+];
 
 export interface BrochureGalleryItem {
   id: string;
@@ -13,43 +101,121 @@ export interface BrochureGalleryItem {
   title: string;
   subtitle: string;
   caption: string;
+  objectPosition?: 'top' | 'center';
 }
 
 export const BROCHURE_GALLERY_ITEMS: BrochureGalleryItem[] = [
   {
-    id: 'galeri-pimpinan',
-    src: '/assets/aistudio/image_c20061d4.webp',
-    title: 'Pembina, Sesepuh & Pendiri LPQ Al Amin',
-    subtitle: 'Bpk H. Supriyono M.M., Kiyai Ngastawam, Bpk Sumarno & Bpk Ramelan Misbachul Munir',
-    caption: 'Sejarah berdirinya LPQ Al Amin Kramas sejak 8 Juni 2016 hingga peresmian gedung 2 lantai pada 2023.',
+    id: 'galeri-gedung',
+    src: '/gallery/gedung-lpq.webp',
+    title: 'Gedung 2 Lantai LPQ Al Amin Kramas',
+    subtitle: 'Jl. Mulawarman Utara II RT 001 RW 003, Kramas, Tembalang',
+    caption: 'Gedung pembelajaran 2 lantai beserta halaman luas yang digunakan santri unit TKQ, TPQ, dan TQA.',
+    objectPosition: 'center',
   },
   {
-    id: 'galeri-pengurus',
-    src: '/assets/aistudio/image_a571129b.webp',
-    title: 'Dewan Pengurus LPQ Al Amin Kramas',
-    subtitle: 'Sinergi pengurus lembaga, tokoh masyarakat, dan pengurus lingkungan RT/RW Kramas',
-    caption: 'Kebersamaan jajaran pengurus dan kegiatan pembelajaran santri di gedung lembaga.',
+    id: 'galeri-maulid',
+    src: '/gallery/maulid-rebana.webp',
+    title: 'Peringatan Maulid Nabi & HUT RI ke-81',
+    subtitle: 'Yayasan Bustanul Ulum Al Mubarak · LPQ Al Amin Kramas',
+    caption: 'Penampilan santri dan grup rebana dalam peringatan Maulid Nabi Muhammad SAW sekaligus HUT RI ke-81.',
+    objectPosition: 'center',
   },
   {
-    id: 'galeri-asatidz',
-    src: '/assets/aistudio/image_f0ead7c2.webp',
-    title: 'Dewan Asatidz LPQ Al Amin Kramas',
-    subtitle: 'Pengajar lulusan pesantren, Hafidz/Hafidzah & bersertifikat Metode Yanbu’a',
-    caption: 'Membina santri jenjang TKQ, TPQ, dan TQA dengan metode Yanbu’a.',
+    id: 'galeri-jambore',
+    src: '/gallery/jambore-santri.webp',
+    title: 'Jambore Silaturahmi Santri Tembalang 2',
+    subtitle: 'Kontingen Santri & Pendamping · BADKO LPQ Kec. Tembalang',
+    caption: 'Kebersamaan santri LPQ Al Amin Kramas saat mengikuti kegiatan Jambore Silaturahmi Santri Tembalang 2.',
+    objectPosition: 'center',
   },
   {
-    id: 'galeri-khotaman',
-    src: '/assets/aistudio/image_68feadea.webp',
-    title: 'Peserta Khotaman & Group Rebana',
-    subtitle: 'Haflah Khotmil Qur’an, Wisuda BADKO LPQ Kota Semarang & Ekstrakurikuler Rebana',
-    caption: 'Kegiatan pembinaan harian, mingguan, bulanan, hingga haflah tahunan santri.',
+    id: 'galeri-halal-bihalal',
+    src: '/gallery/halal-bihalal-badko.webp',
+    title: 'Halal Bihalal BADKO LPQ Kec. Tembalang',
+    subtitle: 'Silaturahmi & Sosialisasi Program Kerja 2026',
+    caption: 'Foto bersama santri, asatidz, dan pengurus dalam kegiatan Halal Bihalal BADKO LPQ Kecamatan Tembalang.',
+    objectPosition: 'center',
   },
   {
     id: 'galeri-paguyuban',
-    src: '/assets/aistudio/image_45567e5d.webp',
-    title: 'Pengurus Paguyuban Wali Santri',
-    subtitle: 'Kebersamaan orang tua/wali dalam Kajian Senja Ramadhan & Peringatan 17 Agustus',
-    caption: 'Sinergi wali santri bersama pengurus dalam mendukung kenyamanan belajar anak.',
+    src: '/gallery/pengajian-paguyuban.webp',
+    title: 'Kajian & Pertemuan Paguyuban Wali Santri',
+    subtitle: 'Sinergi Orang Tua / Wali & Pengurus LPQ Al Amin',
+    caption: 'Pertemuan rutin dan pengajian bersama wali santri di ruang lantai 2 gedung LPQ Al Amin Kramas.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-ramadhan',
+    src: '/gallery/ramadhan-ceria.webp',
+    title: 'Kegiatan Ramadhan Ceria Bersama Santri',
+    subtitle: 'Pesantren Ramadhan & Pembinaan Akhlaq',
+    caption: 'Suasana ceria para santri mengikuti rangkaian kegiatan Pesantren Ramadhan bersama ustadzah.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-bukber',
+    src: '/gallery/kebersamaan-santri.webp',
+    title: 'Kebersamaan & Makan Bersama Santri',
+    subtitle: 'Ruang Belajar Lantai 2 LPQ Al Amin Kramas',
+    caption: 'Momen kebersamaan santri putra dan putri didampingi para ustadzah dalam acara lembaga.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-kelas-tkq',
+    src: '/gallery/kelas-tkq-mewarnai.webp',
+    title: 'Pembelajaran & Mewarnai Unit TKQ',
+    subtitle: 'Unit Taman Kanak-Kanak Al-Qur’an (Usia 4–6 Tahun)',
+    caption: 'Pendampingan ramah anak oleh ustadzah dalam mengenal huruf hijaiyah dan aktivitas mewarnai.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-kelas-tpq',
+    src: '/gallery/kelas-tpq-batik.webp',
+    title: 'Bimbingan Mengaji Santri TPQ',
+    subtitle: 'Unit Taman Pendidikan Al-Qur’an (Usia 6–12 Tahun)',
+    caption: 'Suasana belajar kelompok santri TPQ berseragam batik hijau di ruang kelas LPQ Al Amin.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-kelas-tqa',
+    src: '/gallery/kelas-tqa-diskusi.webp',
+    title: 'Pembelajaran & Diskusi Santri TQA',
+    subtitle: 'Unit Ta’limul Qur’an Lil Aulad (Usia 12–17 Tahun)',
+    caption: 'Pendampingan diskusi dan kebersamaan santri remaja bersama ustadz di lantai atas gedung.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-menyimak-tpq',
+    src: '/gallery/pembelajaran-tpq.webp',
+    title: 'Suasana Kelas Sore & Bimbingan Asatidz',
+    subtitle: 'Kegiatan Rutin Senin–Jumat · 16.00 – 17.30 WIB',
+    caption: 'Ustadzah mendampingi santri secara langsung dalam suasana belajar lesehan yang hangat.',
+    objectPosition: 'center',
+  },
+  {
+    id: 'galeri-ustadz-papan',
+    src: '/gallery/ustadz-papan-tulis.webp',
+    title: 'Pengajaran Baca Tulis Al-Qur’an',
+    subtitle: 'Dewan Asatidz LPQ Al Amin Kramas',
+    caption: 'Penyampaian materi penulisan huruf Arab dan latihan langsung di depan papan tulis kelas.',
+    objectPosition: 'top',
+  },
+  {
+    id: 'galeri-ustadz-tajwid',
+    src: '/gallery/ustadz-tajwid.webp',
+    title: 'Pembelajaran Tajwid & Hukum Bacaan',
+    subtitle: 'Materi Pendalaman Tartil Al-Qur’an',
+    caption: 'Penjelasan materi tajwid (hukum bacaan mad) untuk menguatkan kefasihan membaca Al-Qur’an santri.',
+    objectPosition: 'top',
+  },
+  {
+    id: 'galeri-halaman-luar',
+    src: '/gallery/makan-bersama-halaman.webp',
+    title: 'Kebersamaan Santri di Halaman Luar',
+    subtitle: 'Kegiatan Outdoor & Kekeluargaan Santri',
+    caption: 'Makan bersama para santri di halaman luar beralas sajadah dan tikar dengan pendampingan pengurus.',
+    objectPosition: 'center',
   },
 ];
 

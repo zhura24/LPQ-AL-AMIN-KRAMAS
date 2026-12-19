@@ -312,6 +312,44 @@ service cloud.firestore {
       data.created_at is timestamp;
     }
 
+    function isValidMediaSource(src) {
+      return src is string && src.size() <= 450000 && (
+        src == '' ||
+        (src.size() <= 200 && src.matches('^/(gallery|assets)/[a-zA-Z0-9._/\\-]+$')) ||
+        (src.size() <= 500 && src.matches('^https://[^\\s]+$')) ||
+        (src.size() > 30 && (
+          src[0:23] == 'data:image/webp;base64,' ||
+          src[0:23] == 'data:image/jpeg;base64,' ||
+          src[0:22] == 'data:image/png;base64,'
+        ))
+      );
+    }
+
+    function isValidSiteMedia(data) {
+      return data.keys().hasAll([
+        'kind', 'slot_key', 'title', 'subtitle', 'caption',
+        'image_data', 'urutan', 'aktif', 'updated_at', 'updated_by'
+      ]) &&
+      data.keys().hasOnly([
+        'kind', 'slot_key', 'title', 'subtitle', 'caption',
+        'image_data', 'urutan', 'aktif', 'updated_at', 'updated_by'
+      ]) &&
+      data.kind in ['slot', 'gallery'] &&
+      data.slot_key in [
+        '', 'hero_main', 'hero_secondary', 'keunggulan',
+        'berita_lead', 'sejarah_main', 'sejarah_secondary'
+      ] &&
+      data.title is string && data.title.size() <= 160 &&
+      data.subtitle is string && data.subtitle.size() <= 240 &&
+      data.caption is string && data.caption.size() <= 400 &&
+      isValidMediaSource(data.image_data) &&
+      data.urutan is int && data.urutan >= 0 && data.urutan <= 999 &&
+      data.aktif is bool &&
+      data.updated_at is timestamp &&
+      data.updated_by is string && data.updated_by.size() >= 1 && data.updated_by.size() <= 128 &&
+      data.updated_by == request.auth.uid;
+    }
+
     // --- Collection Rules ---
 
     // 1. Public Website Config (Non-PII)
@@ -433,6 +471,23 @@ service cloud.firestore {
       allow delete: if isValidAdminKey(adminId) && isAdmin() &&
         adminId != 'kerikilhd01@gmail.com' &&
         adminId != request.auth.uid;
+    }
+
+    // 8. Public Website Photos & Gallery Overrides (Non-PII, Admin Write-Only)
+    match /site_media/{mediaId} {
+      allow get: if isValidId(mediaId) && (existing().aktif == true || isAdmin());
+      allow list: if resource.data.aktif == true || isAdmin();
+      allow create: if isValidId(mediaId) && isAdmin() &&
+        isValidSiteMedia(incoming()) &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(mediaId) && isAdmin() &&
+        isValidSiteMedia(incoming()) &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind', 'slot_key', 'title', 'subtitle', 'caption',
+          'image_data', 'urutan', 'aktif', 'updated_at', 'updated_by'
+        ]);
+      allow delete: if isValidId(mediaId) && isAdmin();
     }
   }
 }
